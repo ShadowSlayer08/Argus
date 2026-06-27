@@ -1,0 +1,353 @@
+"""argparse front end. Each subcommand maps to a cmd_* handler."""
+from __future__ import annotations
+
+import argparse
+import sqlite3
+import sys
+from urllib.parse import quote_plus
+
+from . import brief, db
+from .config import DB_PATH, now_ts
+from .enrich import enrich
+from .ingest import ingest
+from .ingest_json import kev
+from .seed import DEMO_ARTICLES
+
+
+def _need_db() -> sqlite3.Connection:
+    if not DB_PATH.exists():
+        sys.exit("No DB yet. Run:  python trinetra.py init")
+    return db.connect()
+
+
+# --- handlers ---------------------------------------------------------------
+
+def cmd_init(args):
+    n = db.init()
+    print(f"[init] schema ready at {DB_PATH}")
+    print(f"[init] synced {n} sources from config/feeds.yaml")
+
+
+def cmd_ingest(args):
+    print("[ingest] pulling RSS feeds (dead feeds are skipped)...")
+    rep = ingest(limit=args.limit, do_enrich=not args.no_enrich)
+    print(f"[ingest] +{rep['added']} new · {rep['sources_ok']} feeds ok · "
+          f"{len(rep['sources_dead'])} dead")
+    if "enriched" in rep:
+        print(f"[ingest] enriched {rep['enriched']} articles")
+
+
+def cmd_enrich(args):
+    conn = _need_db()
+    try:
+        n = enrich(conn, force=args.force)
+        print(f"[enrich] processed {n} articles{' (forced)' if args.force else ''}")
+    finally:
+        conn.close()
+
+
+def cmd_kev(args):
+    src = args.file or "live CISA feed"
+    print(f"[kev] loading KEV from {src}...")
+    try:
+        rep = kev(file=args.file, limit=args.limit)
+    except Exception as exc:  # noqa: BLE001
+        sys.exit(f"[kev] failed: {exc}\n      offline? try:  "
+                 f"python trinetra.py kev --file PATH")
+    retag = f", {rep['retagged']} re-tagged" if rep.get("retagged") else ""
+    print(f"[kev] +{rep['added']} new of {rep['total']}{retag} "
+          f"({rep['ransomware']} ransomware-linked)")
+
+
+def cmd_seed_demo(args):
+    if not DB_PATH.exists():
+        db.init()
+    conn = db.connect()
+    try:
+        now = now_ts()
+        added = 0
+        for art in DEMO_ARTICLES:
+            # demo headlines are synthetic — link to a live Google News search so
+            # the item is actually clickable (the old demo.local URLs went nowhere)
+            link = "https://news.google.com/search?q=" + quote_plus(art["title"])
+            cur = conn.execute(
+                """
+                INSERT OR IGNORE INTO articles
+                    (source, title, link, summary, published_ts, fetched_ts,
+                     country, cluster, reliability, processed)
+                VALUES (?,?,?,?,?,?,?,?,?,0)
+                """,
+                (art["source"], art["title"], link, art["summary"],
+                 now - art["hours_ago"] * 3600, now,
+                 art["country"], art["cluster"], art.get("reliability", "C")),
+            )
+            added += cur.rowcount
+        conn.commit()
+        n = enrich(conn)
+        print(f"[seed-demo] +{added} demo articles | enriched {n}")
+        print("[seed-demo] try:  python trinetra.py brief --mode commander")
+    finally:
+        conn.close()
+
+
+def cmd_brief(args):
+    conn = _need_db()
+    try:
+        kwargs = dict(since=args.since, sector=args.sector, country=args.country,
+                      region=args.region, top=args.top)
+        (brief.commander if args.mode == "commander" else brief.detailed)(conn, **kwargs)
+    finally:
+        conn.close()
+
+
+def cmd_sources(args):
+    conn = _need_db()
+    try:
+        rows = conn.execute(
+            "SELECT name, country, cluster, reliability, "
+            "CASE WHEN feed IS NULL THEN 'JSON/none' ELSE 'RSS' END AS kind "
+            "FROM sources ORDER BY cluster, name"
+        ).fetchall()
+        print(f"{len(rows)} sources:")
+        for r in rows:
+            print(f"  {r['reliability']}  {r['country']:<4} {r['cluster']:<16} "
+                  f"{r['kind']:<9} {r['name']}")
+    finally:
+        conn.close()
+
+
+def cmd_stats(args):
+    conn = _need_db()
+    try:
+        total = conn.execute("SELECT COUNT(*) c FROM articles").fetchone()["c"]
+        proc = conn.execute(
+            "SELECT COUNT(*) c FROM articles WHERE processed=1").fetchone()["c"]
+        print(f"articles: {total} total | {proc} processed")
+        print("\nby region:")
+        for r in conn.execute(
+                "SELECT region, COUNT(*) c FROM articles WHERE processed=1 "
+                "GROUP BY region ORDER BY c DESC"):
+            print(f"  {r['region'] or '-':<8} {r['c']}")
+        print("\nby cluster:")
+        for r in conn.execute(
+                "SELECT cluster, COUNT(*) c FROM articles "
+                "GROUP BY cluster ORDER BY c DESC"):
+            print(f"  {r['cluster'] or '-':<16} {r['c']}")
+    finally:
+        conn.close()
+
+
+def cmd_reset(args):
+    conn = _need_db()
+    try:
+        n = conn.execute("SELECT COUNT(*) c FROM articles").fetchone()["c"]
+        conn.execute("DELETE FROM articles")
+        for t in ("article_vectors", "events", "judgments"):  # clear derived data (no FK on events)
+            try:
+                conn.execute(f"DELETE FROM {t}")
+            except sqlite3.OperationalError:
+                pass                                           # table not created yet
+        conn.commit()
+        print(f"[reset] wiped {n} articles + derived data (sources & config kept)")
+    finally:
+        conn.close()
+
+
+def cmd_serve(args):
+    if not DB_PATH.exists():
+        sys.exit("No DB yet. Run:  python trinetra.py init && python trinetra.py seed-demo")
+    from . import web
+    web.serve(port=args.port, since=args.since, open_browser=not args.no_open)
+
+
+def cmd_enrich_llm(args):
+    conn = _need_db()
+    try:
+        from . import enrich_llm
+        if enrich_llm.available(args.host) is None:
+            sys.exit(f"[llm] Ollama not reachable at {args.host}. Start it (`ollama serve`) "
+                     f"and pull a model. The rest of TRINETRA works without it.")
+        print(f"[llm] summarizing via {args.model} (local)...")
+        rep = enrich_llm.enrich_llm(conn, host=args.host, model=args.model,
+                                    limit=args.limit, force=args.force)
+        print(f"[llm] summarized {rep['summarized']} | skipped {rep['skipped']} "
+              f"of {rep['candidates']} candidates")
+    finally:
+        conn.close()
+
+
+def cmd_judge(args):
+    conn = _need_db()
+    try:
+        from . import enrich_llm
+        models = enrich_llm.available(args.host)
+        if models is None:
+            sys.exit(f"[judge] Ollama not reachable at {args.host}. Start it and pull a model.")
+        mode = "cross-model consensus" if args.consensus else "single-model"
+        retr = "keyword-only" if args.no_semantic else "hybrid (keyword+semantic)"
+        print(f"[judge] estimative judgments via {args.model} ({mode}, {retr}, local)...")
+        rep = enrich_llm.judge(conn, host=args.host, model=args.model,
+                               consensus=args.consensus, model2=args.model2,
+                               semantic=(False if args.no_semantic else None))
+        extra = (f" | {rep['split']} split" if rep.get("consensus") else
+                 (" | 2nd model unavailable" if args.consensus else ""))
+        sem = f" | +{rep['semantic_evidence']} semantic evidence" if rep.get("semantic_evidence") else ""
+        print(f"[judge] wrote {rep['judged']} judgments | {rep['skipped']} skipped | "
+              f"{rep['not_firing']} not firing{extra}{sem}")
+    finally:
+        conn.close()
+
+
+def cmd_cluster(args):
+    conn = _need_db()
+    try:
+        from . import cluster
+        if args.events_only:
+            print(f"[cluster] rebuilding events from cached vectors (cos>={args.threshold})...")
+            rep = cluster.build_events(conn, threshold=args.threshold,
+                                       window_days=args.window_days, since=args.since,
+                                       model=args.model)
+            rep = {"embedded": 0, "cached": 0, "skipped": 0, **rep}
+        else:
+            if cluster.available(args.host) is None:
+                sys.exit(f"[cluster] embedder not reachable at {args.host}. Start it "
+                         f"(`ollama serve`) + pull the embed model (`ollama pull bge-m3`). "
+                         f"Re-cluster cached vectors offline with --events-only. "
+                         f"The rest of TRINETRA works without it.")
+            print(f"[cluster] embed new + build events (cos>={args.threshold}, window {args.since})...")
+            rep = cluster.cluster(conn, host=args.host, model=args.model,
+                                  threshold=args.threshold, window_days=args.window_days,
+                                  since=args.since, limit=args.limit, force=args.force)
+            print(f"[cluster] embedded {rep['embedded']} (cached {rep['cached']}, "
+                  f"skipped {rep['skipped']}) via {rep['model']}")
+        print(f"[cluster] {rep['events']} events from {rep['articles']} articles | "
+              f"{rep['multi']} multi-source, {rep['contested']} contested, "
+              f"{rep['singletons']} singletons")
+        if not args.events_only and rep['embedded'] == 0 and rep['cached'] == 0:
+            print("[cluster] no vectors available — embedder down? events not rebuilt.")
+    finally:
+        conn.close()
+
+
+def cmd_ask(args):
+    conn = _need_db()
+    try:
+        from . import rag
+        print(f"[ask] retrieving + reasoning locally...")
+        r = rag.ask(conn, args.question, host=args.host, since=args.since)
+        if r.get("error"):
+            sys.exit(f"[ask] {r['error']}")
+        print("\n" + (r.get("answer") or "(no answer)"))
+        srcs = r.get("sources", [])
+        if srcs:
+            print("\nsources:")
+            for s in srcs:
+                print(f"  [{s['n']}] {s['source']} ({s['grade']}) ~{s['sim']}  {s['title'][:62]}")
+    finally:
+        conn.close()
+
+
+# --- parser -----------------------------------------------------------------
+
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        prog="trinetra",
+        description="Local, offline-first diplomatic & threat-intel dashboard for India.")
+    sub = p.add_subparsers(dest="command", required=True)
+
+    sub.add_parser("init", help="create schema + sync sources").set_defaults(func=cmd_init)
+
+    pi = sub.add_parser("ingest", help="pull all RSS feeds")
+    pi.add_argument("--limit", type=int, help="max entries per feed")
+    pi.add_argument("--no-enrich", action="store_true", help="skip enrichment")
+    pi.set_defaults(func=cmd_ingest)
+
+    pe = sub.add_parser("enrich", help="(re)classify + score")
+    pe.add_argument("--force", action="store_true", help="reprocess everything")
+    pe.set_defaults(func=cmd_enrich)
+
+    pk = sub.add_parser("kev", help="pull CISA Known Exploited Vulnerabilities (JSON)")
+    pk.add_argument("--limit", type=int, help="max vulns")
+    pk.add_argument("--file", help="local KEV JSON copy (offline)")
+    pk.set_defaults(func=cmd_kev)
+
+    sub.add_parser("seed-demo", help="insert offline demo data + enrich"
+                   ).set_defaults(func=cmd_seed_demo)
+
+    pb = sub.add_parser("brief", help="render a brief")
+    pb.add_argument("--mode", choices=["commander", "detailed"], default="commander")
+    pb.add_argument("--since", default="7d", help="24h | 7d | 90m | 2w (default 7d)")
+    pb.add_argument("--sector", help="filter to one sector key")
+    pb.add_argument("--country", help="filter by source country (IN, CN, PK…)")
+    pb.add_argument("--region", choices=["india", "world", "both"], default="both")
+    pb.add_argument("--top", type=int, default=None, help="max items")
+    pb.set_defaults(func=cmd_brief)
+
+    ps = sub.add_parser("serve", help="launch the local web dashboard (GUI)")
+    ps.add_argument("--port", type=int, default=8787)
+    ps.add_argument("--since", default="7d", help="default window for the dashboard")
+    ps.add_argument("--no-open", action="store_true", help="don't auto-open the browser")
+    ps.set_defaults(func=cmd_serve)
+
+    from .enrich_llm import DEFAULT_HOST, DEFAULT_MODEL
+    pl = sub.add_parser("enrich-llm", help="local LLM per-article summary + stance/bias")
+    pl.add_argument("--model", default=DEFAULT_MODEL)
+    pl.add_argument("--host", default=DEFAULT_HOST)
+    pl.add_argument("--limit", type=int, help="max articles this run")
+    pl.add_argument("--force", action="store_true", help="re-summarize already-done rows")
+    pl.set_defaults(func=cmd_enrich_llm)
+
+    pj = sub.add_parser("judge", help="local LLM estimative judgments for firing indicators")
+    pj.add_argument("--model", default=DEFAULT_MODEL)
+    pj.add_argument("--host", default=DEFAULT_HOST)
+    pj.add_argument("--consensus", action="store_true",
+                    help="run a 2nd reasoner and combine (agreement -> confidence)")
+    pj.add_argument("--model2", default=None,
+                    help="second-opinion model (default: the reason-alt profile)")
+    pj.add_argument("--no-semantic", action="store_true", dest="no_semantic",
+                    help="keyword-only evidence (disable bge-m3 semantic recall)")
+    pj.set_defaults(func=cmd_judge)
+
+    from . import cluster as _cl
+    from .llm import load_config as _llm_cfg
+    pc = sub.add_parser("cluster", help="embed articles + collapse N-outlets-one-story into events")
+    pc.add_argument("--threshold", type=float, default=_cl.DEFAULT_THRESHOLD,
+                    help="cosine link threshold (default 0.70)")
+    pc.add_argument("--since", default="7d", help="window of articles to build events from")
+    pc.add_argument("--window-days", type=int, dest="window_days", default=_cl.DEFAULT_WINDOW_DAYS,
+                    help="max day-gap to link two articles (default 14; 0 = off)")
+    pc.add_argument("--limit", type=int, help="max NEW articles to embed this run")
+    pc.add_argument("--force", action="store_true", help="purge vectors + re-embed + rebuild")
+    pc.add_argument("--events-only", action="store_true", dest="events_only",
+                    help="skip embedding; rebuild events from cached vectors (offline)")
+    pc.add_argument("--model", default=_llm_cfg().get("embed_model"), help="embedding model")
+    pc.add_argument("--host", default=DEFAULT_HOST)
+    pc.set_defaults(func=cmd_cluster)
+
+    pa = sub.add_parser("ask", help="ask the corpus a question (RAG: retrieve + grounded, cited answer)")
+    pa.add_argument("question", help="your question (quote it)")
+    pa.add_argument("--since", default=None, help="corpus window (default from config: 30d)")
+    pa.add_argument("--host", default=DEFAULT_HOST)
+    pa.set_defaults(func=cmd_ask)
+
+    sub.add_parser("sources", help="list sources").set_defaults(func=cmd_sources)
+    sub.add_parser("stats", help="DB stats by sector/region/cluster"
+                   ).set_defaults(func=cmd_stats)
+    sub.add_parser("reset", help="wipe articles, keep sources/config"
+                   ).set_defaults(func=cmd_reset)
+    return p
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
+    # brief --top default depends on mode
+    if getattr(args, "command", None) == "brief" and args.top is None:
+        args.top = 10 if args.mode == "commander" else 40
+    try:
+        args.func(args)
+    except KeyboardInterrupt:
+        sys.exit("\ninterrupted")
+
+
+if __name__ == "__main__":
+    main()

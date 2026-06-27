@@ -1,0 +1,240 @@
+# TRINETRA classification config
+# -----------------------------------------------------------------------------
+# Sectors are multi-label: one article can land in several. An article is filed
+# under a sector if its weighted keyword score crosses `min_score`.
+# `weight` feeds the priority model (higher = more operationally urgent for IN).
+#
+# Your 5 requested sectors are the first block. The rest are the gaps I added
+# (see chat). Delete or add freely — sectors are pure config.
+# Keywords are matched on word boundaries (case-insensitive) so "ai" won't fire
+# on "said". Multi-word phrases are matched as substrings.
+# -----------------------------------------------------------------------------
+
+min_score: 2          # weighted hits required to file under a sector
+title_multiplier: 2   # keyword hits in the title count this much more
+
+sectors:
+
+  # ============ YOUR 5 CORE SECTORS ============
+  cyber_india:
+    label: "Cyber Attacks on India"
+    weight: 10
+    keywords:
+      ransomware: 2
+      "data breach": 2
+      apt: 2
+      "zero-day": 2
+      malware: 1
+      phishing: 1
+      hacked: 2
+      "ddos": 2
+      "cert-in": 3
+      "cyber attack": 3
+      espionage: 2
+      "critical infrastructure": 2
+      "supply chain attack": 2
+      cisa: 1
+
+  financial_india:
+    label: "Financial Attacks on India"
+    weight: 9
+    keywords:
+      "financial fraud": 3
+      "banking fraud": 3
+      "upi fraud": 3
+      "money laundering": 2
+      "rbi": 2
+      "sebi": 2
+      "market manipulation": 3
+      "stock manipulation": 2
+      hawala: 2
+      "wire fraud": 2
+      scam: 1
+      ponzi: 2
+      "shell company": 2
+      sanctions: 2
+
+  internal_politics:
+    label: "Internal Political Changes"
+    weight: 7
+    keywords:
+      parliament: 2
+      "lok sabha": 2
+      "rajya sabha": 2
+      election: 2
+      "supreme court": 2
+      cabinet: 2
+      "chief minister": 1
+      bjp: 1
+      congress: 1
+      "coalition": 2
+      ordinance: 2
+      "no-confidence": 3
+      protest: 1
+      verdict: 1
+
+  geopolitics_india:
+    label: "Geopolitics — India"
+    weight: 9
+    keywords:
+      diplomacy: 2
+      "bilateral": 2
+      treaty: 2
+      "border": 2
+      "lac": 3
+      "loc": 3
+      "indo-pacific": 2
+      quad: 3
+      brics: 2
+      "g20": 2
+      sanctions: 1
+      "trade deal": 2
+      "summit": 1
+      "foreign minister": 2
+      "external affairs": 2
+
+  tech:
+    label: "Tech (World & India)"
+    weight: 5
+    keywords:
+      "artificial intelligence": 2
+      "ai": 1
+      semiconductor: 2
+      chip: 1
+      startup: 1
+      "quantum": 2
+      "data center": 1
+      "5g": 1
+      "6g": 2
+      satellite: 1
+      "open source": 1
+      llm: 2
+      gpu: 1
+      "fab": 1
+
+  # ============ GAPS I ADDED (see chat) ============
+  defence_security:
+    label: "Defence & Military"
+    weight: 9
+    keywords:
+      drdo: 3
+      missile: 2
+      "defence deal": 3
+      "arms deal": 2
+      "pla": 3
+      "indian army": 2
+      "indian navy": 2
+      "air force": 2
+      "war game": 2
+      "troop": 2
+      submarine: 2
+      "hypersonic": 2
+      "isro": 1
+      "test-fire": 2
+
+  economy_trade:
+    label: "Economy & Trade"
+    weight: 7
+    keywords:
+      tariff: 2
+      "trade war": 3
+      gdp: 1
+      inflation: 2
+      rupee: 2
+      "supply chain": 2
+      "fdi": 2
+      "export ban": 3
+      "import": 1
+      "rare earth": 3
+      "crude oil": 2
+      "wto": 2
+      recession: 2
+
+  infowar_influence:
+    label: "Info War & Influence Ops"
+    weight: 8
+    keywords:
+      disinformation: 3
+      "fake news": 2
+      "influence operation": 3
+      propaganda: 2
+      "psyops": 3
+      "deepfake": 3
+      "bot network": 2
+      "coordinated inauthentic": 3
+      "foreign interference": 3
+      narrative: 1
+
+# -----------------------------------------------------------------------------
+# India relevance: anything matching pushes an article toward "region: india"
+# and multiplies its priority. This is how world news gets scored *for India*.
+# -----------------------------------------------------------------------------
+india_relevance:
+  india: 2
+  indian: 2
+  "new delhi": 2
+  delhi: 1
+  modi: 2
+  "south block": 2
+  rbi: 1
+  sebi: 1
+  isro: 1
+  drdo: 1
+  bharat: 2
+  "indo-": 1
+  mumbai: 1
+  bengaluru: 1
+  "kashmir": 2
+  ladakh: 2
+  "arunachal": 2
+
+# -----------------------------------------------------------------------------
+# Entity gazetteer — extracted per article and used by the correlation layer
+# (v1: coverage-spread + filtering; v2: relationship graph).
+# -----------------------------------------------------------------------------
+entities:
+  country:
+    - China
+    - Pakistan
+    - United States
+    - Russia
+    - Bangladesh
+    - Iran
+    - Israel
+    - Sri Lanka
+    - Nepal
+    - Myanmar
+    - Maldives
+    - Afghanistan
+  actor:        # threat actors / groups (the nodes that link cyber <-> geopol)
+    - APT41
+    - "Lazarus"
+    - "Sidewinder"
+    - "Transparent Tribe"
+    - "Mustang Panda"
+    - "Volt Typhoon"
+    - "Salt Typhoon"
+    - "Scattered Spider"
+    - "Kimsuky"
+    - "Sandworm"
+    - "Cozy Bear"
+    - "Fancy Bear"
+    - "Lockbit"
+    - "Cl0p"
+    - "BlackCat"
+    - "ISI"
+  org:
+    - RBI
+    - SEBI
+    - DRDO
+    - ISRO
+    - "CERT-In"
+    - CISA
+    - "NCSC"
+    - "Mandiant"
+    - "Talos"
+    - "Quad"
+    - BRICS
+    - SCO
+    - "NSA"
+    - "PLA"

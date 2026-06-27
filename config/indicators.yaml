@@ -1,0 +1,54 @@
+# TRINETRA Indicators & Warning (I&W) watchlist
+# -----------------------------------------------------------------------------
+# This is the FUTURE-PROJECTION scaffold. Real intel doesn't guess the future;
+# it pre-defines observable indicators and watches for them to fire. When an
+# article matches an indicator's keywords, the indicator registers a "hit".
+# When hits in the window cross `threshold`, the indicator escalates and shows
+# up in both briefs.
+#
+# v1 (this build): surfaces WHICH indicators are firing and how hard.
+# v2 (LLM layer):  writes the estimative judgment ("it is LIKELY that...")
+#                  from the firing indicators + confidence band. Deliberately
+#                  NOT faked with a template here — fake intel is worse than none.
+#
+# Add your own. Each indicator is a hypothesis you're tracking.
+# -----------------------------------------------------------------------------
+
+window_hours: 168     # 7-day rolling window for counting hits
+
+indicators:
+  - id: LAC-BUILDUP
+    name: "Chinese military buildup near LAC"
+    sector: defence_security
+    threshold: 3
+    keywords: ["pla", "lac", "ladakh", "troop", "galwan", "tawang", "border infrastructure"]
+
+  - id: RANSOM-FININST
+    name: "Ransomware targeting Indian financial institutions"
+    sector: cyber_india
+    threshold: 2
+    keywords: ["ransomware", "bank", "rbi", "upi", "payment", "nbfc", "outage"]
+
+  - id: RUPEE-STRESS
+    name: "Rupee / macro stress signals"
+    sector: economy_trade
+    threshold: 3
+    keywords: ["rupee", "record low", "fii outflow", "inflation", "rate hike", "downgrade"]
+
+  - id: PAK-ESCALATION
+    name: "Indo-Pak escalation signals"
+    sector: geopolitics_india
+    threshold: 3
+    keywords: ["loc", "ceasefire violation", "cross-border", "terror", "infiltration", "pok"]
+
+  - id: INFLUENCE-OP
+    name: "Foreign influence operation targeting India"
+    sector: infowar_influence
+    threshold: 2
+    keywords: ["disinformation", "coordinated inauthentic", "bot network", "deepfake", "foreign interference"]
+
+  - id: SEMI-SUPPLY
+    name: "Semiconductor / critical-supply disruption"
+    sector: economy_trade
+    threshold: 2
+    keywords: ["semiconductor", "rare earth", "export ban", "chip", "supply chain", "fab"]

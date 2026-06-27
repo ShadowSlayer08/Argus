@@ -1,0 +1,98 @@
+# TRINETRA source registry  (v2 — global + threat-intel expansion)
+# -----------------------------------------------------------------------------
+# Metadata per source:
+#   country     : origin (IN, US, UK, CN, RU, QA, PK, INTL...)
+#   cluster     : analytic grouping for COVERAGE-SPREAD bias analysis.
+#   reliability : NATO Admiralty source-reliability prior (A best ... F unknown).
+#                 Vendor CTI / gov = A/B, tier-1 news = B, state media = D.
+#
+# Feed URLs were verified against current (2026) sources, but RSS endpoints
+# rot constantly. Dead feeds are logged + skipped, never fatal. Lines marked
+# (VERIFY) are higher-risk — prune if they 404 on first `ingest`.
+#
+# NOT here (deliberately):
+#   * Reuters / Bloomberg / WSJ / FT — killed public RSS or hard paywall.
+#     Use Google News RSS as a workaround (see README) or scrape.
+#   * IOC feeds (abuse.ch, AlienVault OTX, GreyNoise, Spamhaus) — those are
+#     indicator feeds (IPs/hashes), not headlines. They belong in the IOC
+#     enrichment layer (roadmap), not the news brief.
+#   * CISA advisories RSS — CISA killed all RSS in May 2025. KEV comes in via
+#     the `kev` command (JSON), not a feed line.
+# -----------------------------------------------------------------------------
+
+sources:
+  # ========================= INDIA — NEWS ====================================
+  - {name: The Hindu,         feed: "https://www.thehindu.com/news/national/feeder/default.rss", country: IN, cluster: in-mainstream, reliability: B}
+  - {name: Indian Express,    feed: "https://indianexpress.com/feed/",                            country: IN, cluster: in-mainstream, reliability: B}
+  - {name: Hindustan Times,   feed: "https://www.hindustantimes.com/feeds/rss/india-news/rssfeed.xml", country: IN, cluster: in-mainstream, reliability: B}
+  - {name: NDTV,              feed: "https://feeds.feedburner.com/ndtvnews-india-news",           country: IN, cluster: in-mainstream, reliability: C}
+  - {name: The Print,         feed: "https://theprint.in/feed/",                                  country: IN, cluster: in-mainstream, reliability: B}
+  - {name: The Wire,          feed: "https://thewire.in/rss",                                     country: IN, cluster: in-left,       reliability: C}
+  - {name: Swarajya,          feed: "https://swarajyamag.com/feed",                               country: IN, cluster: in-right,      reliability: C}
+  # India economy / markets
+  - {name: LiveMint,          feed: "https://www.livemint.com/rss/news",                          country: IN, cluster: in-economy,    reliability: B}
+  - {name: Business Standard, feed: "https://www.business-standard.com/rss/home_page_top_stories.rss", country: IN, cluster: in-economy, reliability: B}
+  - {name: Economic Times,    feed: "https://economictimes.indiatimes.com/rssfeedstopstories.cms", country: IN, cluster: in-economy,   reliability: B}
+  # India strategic / think tank
+  - {name: ORF,               feed: "https://www.orfonline.org/feed",                             country: IN, cluster: in-thinktank,  reliability: B}
+
+  # ===================== GLOBAL — TIER-1 NEWS / STRATEGIC ====================
+  - {name: BBC World,         feed: "https://feeds.bbci.co.uk/news/world/rss.xml",                country: UK, cluster: intl-western,  reliability: B}
+  - {name: Guardian World,    feed: "https://www.theguardian.com/world/rss",                      country: UK, cluster: intl-western,  reliability: B}
+  - {name: NPR World,         feed: "https://feeds.npr.org/1004/rss.xml",                         country: US, cluster: intl-western,  reliability: B}
+  - {name: Deutsche Welle,    feed: "https://rss.dw.com/rdf/rss-en-all",                          country: DE, cluster: intl-western,  reliability: B}
+  - {name: France 24,         feed: "https://www.france24.com/en/rss",                            country: FR, cluster: intl-western,  reliability: B}
+  - {name: Al Jazeera,        feed: "https://www.aljazeera.com/xml/rss/all.xml",                  country: QA, cluster: intl-gulf,     reliability: B}
+  - {name: SCMP,              feed: "https://www.scmp.com/rss/91/feed",                           country: HK, cluster: intl-asia,     reliability: B}
+  - {name: The Diplomat,      feed: "https://thediplomat.com/feed/",                              country: INTL, cluster: intl-strategic, reliability: B}
+  - {name: Foreign Policy,    feed: "https://foreignpolicy.com/feed/",                            country: US, cluster: intl-strategic, reliability: B}
+  - {name: War on the Rocks,  feed: "https://warontherocks.com/feed/",                            country: US, cluster: intl-strategic, reliability: B}
+  - {name: Lowy Interpreter,  feed: "https://www.lowyinstitute.org/the-interpreter/rss.xml",      country: AU, cluster: intl-strategic, reliability: B}  # (VERIFY)
+  - {name: Bellingcat,        feed: "https://www.bellingcat.com/feed/",                           country: INTL, cluster: osint,       reliability: B}
+
+  # ===================== ADVERSARY / REGIONAL STATE MEDIA ====================
+  # Narrative tracking, not endorsement. May be geo-blocked from India.
+  - {name: Global Times,      feed: "https://www.globaltimes.cn/rss/outbrain.xml",                country: CN, cluster: state-china,   reliability: D}
+  - {name: TASS,              feed: "https://tass.com/rss/v2.xml",                                country: RU, cluster: state-russia,  reliability: D}
+  - {name: Dawn,              feed: "https://www.dawn.com/feeds/home",                            country: PK, cluster: regional-pk,   reliability: C}
+
+  # ========================= CYBER — INFOSEC NEWS ============================
+  - {name: The Hacker News,   feed: "https://feeds.feedburner.com/TheHackersNews",                country: INTL, cluster: cyber-news,  reliability: C}
+  - {name: BleepingComputer,  feed: "https://www.bleepingcomputer.com/feed/",                     country: INTL, cluster: cyber-news,  reliability: B}
+  - {name: Krebs on Security, feed: "https://krebsonsecurity.com/feed/",                          country: US, cluster: cyber-news,    reliability: A}
+  - {name: The Record,        feed: "https://therecord.media/feed/",                              country: US, cluster: cyber-news,    reliability: A}
+  - {name: Dark Reading,      feed: "https://www.darkreading.com/rss.xml",                        country: US, cluster: cyber-news,    reliability: B}
+  - {name: SecurityWeek,      feed: "https://www.securityweek.com/feed/",                         country: US, cluster: cyber-news,    reliability: B}
+  - {name: CyberScoop,        feed: "https://cyberscoop.com/feed/",                               country: US, cluster: cyber-news,    reliability: B}
+  - {name: The Register Sec,  feed: "https://www.theregister.com/security/headlines.atom",        country: UK, cluster: cyber-news,    reliability: B}
+  - {name: Help Net Security, feed: "https://www.helpnetsecurity.com/feed/",                      country: INTL, cluster: cyber-news,  reliability: B}
+  - {name: Schneier,          feed: "https://www.schneier.com/feed/atom/",                        country: US, cluster: cyber-news,    reliability: A}
+
+  # ===================== CYBER — VENDOR THREAT RESEARCH (CTI) =================
+  - {name: Cisco Talos,       feed: "https://blog.talosintelligence.com/rss/",                    country: US, cluster: cti-vendor,    reliability: A}
+  - {name: Unit 42,           feed: "https://unit42.paloaltonetworks.com/feed/",                  country: US, cluster: cti-vendor,    reliability: A}
+  - {name: Mandiant (Google), feed: "https://cloud.google.com/blog/topics/threat-intelligence/rss/", country: US, cluster: cti-vendor, reliability: A}
+  - {name: Microsoft Security,feed: "https://www.microsoft.com/en-us/security/blog/feed/",        country: US, cluster: cti-vendor,    reliability: A}
+  - {name: CrowdStrike,       feed: "https://www.crowdstrike.com/blog/category/threat-intel-research/feed/", country: US, cluster: cti-vendor, reliability: B}  # (VERIFY)
+  - {name: Kaspersky Securelist, feed: "https://securelist.com/feed/",                            country: RU, cluster: cti-vendor,    reliability: B}
+  - {name: Check Point Research, feed: "https://research.checkpoint.com/feed/",                   country: IL, cluster: cti-vendor,    reliability: B}
+  - {name: Google Project Zero, feed: "https://googleprojectzero.blogspot.com/feeds/posts/default", country: US, cluster: cti-vendor, reliability: A}
+  - {name: Zero Day Initiative, feed: "https://www.thezdi.com/blog?format=rss",                   country: US, cluster: cti-vendor,    reliability: B}
+  - {name: ESET WeLiveSecurity, feed: "https://www.welivesecurity.com/en/rss/feed/",              country: SK, cluster: cti-vendor,    reliability: B}  # (VERIFY)
+
+  # ===================== CYBER — GOVERNMENT / CERT ===========================
+  # NOTE: CISA killed all RSS (May 2025). KEV comes via `trinetra kev` (JSON).
+  - {name: SANS ISC,          feed: "https://isc.sans.edu/rssfeed.xml",                           country: US, cluster: cti-gov,       reliability: A}
+  - {name: NCSC UK,           feed: "https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml", country: UK, cluster: cti-gov,       reliability: A}  # (VERIFY)
+  # CERT-In (India) has no public RSS — needs a custom scraper (roadmap):
+  #   https://www.cert-in.org.in/
+
+  # ===================== CYBER — VULN / KEV (structured, not RSS) =============
+  - {name: CISA KEV,          feed: null,                                                         country: US, cluster: vuln-feed,     reliability: A}
+
+  # ============================== TECH =======================================
+  - {name: TechCrunch,        feed: "https://techcrunch.com/feed/",                               country: US, cluster: tech-trade,    reliability: C}
+  - {name: Ars Technica,      feed: "https://feeds.arstechnica.com/arstechnica/index",            country: US, cluster: tech-trade,    reliability: B}
+  - {name: MIT Tech Review,   feed: "https://www.technologyreview.com/feed/",                     country: US, cluster: tech-trade,    reliability: B}
+  - {name: The Verge,         feed: "https://www.theverge.com/rss/index.xml",                     country: US, cluster: tech-trade,    reliability: C}
+  - {name: Wired,             feed: "https://www.wired.com/feed/rss",                             country: US, cluster: tech-trade,    reliability: B}

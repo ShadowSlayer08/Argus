@@ -1,0 +1,111 @@
+# TRINETRA local-LLM ("brain") config.
+# -----------------------------------------------------------------------------
+# This is the shared local-inference config for TRINETRA *and* any other cyber
+# tool in this repo. The brain (trinetra/llm.py) is the single place that talks
+# to a local model — point every tool at this one file so the model, host, and
+# generation defaults are configured in ONE spot (INV #1: config is data).
+#
+# STAY LOCAL (INV #7): host must be localhost / 127.0.0.1 / ::1. The client
+# refuses anything else — nothing leaves the box.
+# -----------------------------------------------------------------------------
+
+host: "http://127.0.0.1:11434"          # Ollama endpoint, local only
+model: "hauhaucs-cybersec-27b:latest"   # default generation model
+# Embeddings (clustering, correlation, IOC/TTP similarity, semantic search) need
+# a DEDICATED embedder — the 27B reasoning model above has NO embedding endpoint.
+# bge-m3 is multilingual (handles CN/RU/PK/Hindi sources) ~1.2GB, 1024-dim.
+# Pull it before using embed():  ollama pull bge-m3
+# (lighter English-only alternative: nomic-embed-text ~274MB, 768-dim)
+# Until pulled, embed() just fails soft (returns None) and the base tools work.
+embed_model: "bge-m3"
+
+# Qwen3.x / reasoning models hide output behind a think channel — keep this
+# false or the response comes back empty. Flip to true only for a non-reasoner.
+think: false
+
+# Sampling. temperature 0 = deterministic, which is what intel work wants.
+options:
+  temperature: 0
+  top_p: 1.0
+
+# Per-task generation budgets (num_predict). Tools pass a task name; unknown
+# tasks fall back to `default`.
+budgets:
+  summary: 200
+  stance: 200
+  judgment: 420
+  default: 256
+
+# Per-task socket timeouts in seconds (a 27B model on one GPU is not instant).
+timeouts:
+  default: 180
+  judgment: 240
+  embed: 60
+
+# Transient-failure retries (connection reset / timeout). Kept low — the client
+# is fail-soft and returns None rather than blocking a tool.
+retries: 1
+
+# -----------------------------------------------------------------------------
+# Per-project / per-use-case model selection.
+#   GROUP LEVEL : change `model:` above — every tool follows.
+#   PER PROJECT : add a block here and call  brain(profile="name")  /
+#                 LLM(profile="name"). A profile overrides only the keys it
+#                 sets (model, options, budgets, timeouts, think, embed_model);
+#                 everything else falls back to the group defaults above.
+# A tool can also override per call: LLM(model="...") or generate(..., model=...).
+# (Models referenced here must be pulled in Ollama first; an absent model just
+#  fails soft and the tool degrades.)
+# -----------------------------------------------------------------------------
+# Event clustering knobs (trinetra/cluster.py). The embedder itself is
+# `embed_model` above (bge-m3) — the single source of truth.
+cluster:
+  threshold: 0.70      # cosine link threshold (verified-good on the demo corpus)
+  window_days: 14      # max day-gap to link two articles into one event; 0 = off
+  min_size: 2          # events smaller than this are hidden from the view
+  max_events: 60       # cap served events
+
+# Hybrid evidence retrieval for judgments (trinetra/enrich_llm.py). Keyword hits
+# stay the firing trigger + primary corroboration; bge-m3 semantic recall ADDS
+# paraphrased evidence (tagged, capped, thresholded) so judgments are better
+# grounded without drift. Firing/confidence stay on the hard keyword evidence.
+retrieval:
+  semantic: true               # hybrid on/off (off => exact old keyword behavior)
+  semantic_k: 8                # max semantic candidates considered
+  semantic_cap: 6              # max recalled items added to the evidence set
+  min_similarity: 0.55         # cosine floor for a semantic candidate
+  corroboration_min_sim: 0.65  # a semantic source raises the confidence floor only above this
+  cross_sector: false          # recall stays within the indicator's sector (drift control)
+  cap: 12                      # total evidence cap
+
+# Ask-the-corpus RAG (trinetra/rag.py): free-text Q&A grounded in retrieved articles.
+ask:
+  k: 6                 # passages retrieved per question
+  min_similarity: 0.40 # cosine floor (lower than judgments — favor recall for open Q&A)
+  since: "30d"         # corpus window searched
+
+profiles:
+  # --- this project ---
+  trinetra:                 # intel dashboard: judgments, summaries, stance/bias, vision
+    model: "hauhaucs-cybersec-27b:latest"
+
+  # --- shared fleet, keyed by WORKLOAD (any cyber tool calls brain(profile=...)) ---
+  reason:                   # deep reasoning / estimative judgment / classification
+    model: "hauhaucs-cybersec-27b:latest"
+    budgets: {default: 512}
+    timeouts: {default: 240}
+  reason-alt:               # SECOND-OPINION model (Gemma 26B) for cross-model judgment consensus.
+    model: "hf.co/Jiunsong/supergemma4-26b-uncensored-gguf-v2:Q4_K_M"  # 256K ctx, tools; uncensored
+    budgets: {default: 512}
+    timeouts: {default: 240}
+    # NOTE: this build leaks harmony channel markers (<|channel>thought ...) into /api/generate output;
+    # use it through a consensus path that strips control tokens, not as a raw drop-in for `reason`.
+  vision:                   # OSINT imagery, screenshots, scanned docs (the 27B is multimodal)
+    model: "hauhaucs-cybersec-27b:latest"
+  fast:                     # high-volume triage: tag/score many IOCs / alerts / log lines
+    model: "qwen2.5:7b"     #   ollama pull qwen2.5:7b   (non-reasoner)
+    think: null             #   -> brain omits the think param (only reasoners accept it)
+    options: {temperature: 0}
+    budgets: {default: 128}
+    timeouts: {default: 45}
+  # embeddings are NOT a profile — they use `embed_model` (bge-m3) above via brain().embed()

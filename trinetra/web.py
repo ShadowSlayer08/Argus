@@ -1,0 +1,268 @@
+"""Local web dashboard — the GUI front end for TRINETRA.
+
+Backlog #8 ("optional local web viewer"). Pure stdlib (http.server) so it adds
+NO dependency and never leaves the box (INV #7: stay local). Binds 127.0.0.1.
+
+The page lives in trinetra/static/{index.html,style.css,app.js}; web.py serves
+those and bakes the current payload into index.html on load (the /*__DATA__*/null
+token). LIVE: the page re-fetches /api/data on an interval. Three views (INV #8):
+COMMANDER BLUF, DETAILED INTSUM, and EVENTS (clustered "N outlets -> one story"
+with cross-cluster framing spread). Data is baked so it also renders as a static
+snapshot without the server.
+
+    python trinetra.py serve            # http://127.0.0.1:8787
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+import webbrowser
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlparse, parse_qs
+
+from . import analytics, cluster, correlate
+from .config import load_indicators, load_sectors, now_ts
+from .db import connect
+from .enrich import match_term
+
+HOST = "127.0.0.1"            # local only — never bind a public interface
+DEFAULT_PORT = 8787
+_ALLOWED_SINCE = {"24h", "3d", "7d", "30d", "90d", ""}   # "" = all time
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+_STATIC_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8",
+                 ".js": "text/javascript; charset=utf-8", ".json": "application/json",
+                 ".svg": "image/svg+xml", ".ico": "image/x-icon"}
+
+
+def _labels() -> dict:
+    return {k: b.get("label", k) for k, b in load_sectors().get("sectors", {}).items()}
+
+
+def _has_column(conn: sqlite3.Connection, table: str, col: str) -> bool:
+    return any(r["name"] == col for r in conn.execute(f"PRAGMA table_info({table})"))
+
+
+def _has_table(conn: sqlite3.Connection, table: str) -> bool:
+    return conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)
+    ).fetchone() is not None
+
+
+def _indicator_evidence(conn: sqlite3.Connection, cap: int = 12) -> dict:
+    """For each I&W indicator, the articles that match it (for drill-down)."""
+    cfg = load_indicators()
+    cutoff = now_ts() - cfg.get("window_hours", 168) * 3600
+    rows = conn.execute(
+        "SELECT title, summary, source, reliability, link, region, sectors "
+        "FROM articles WHERE processed=1 AND published_ts >= ? ORDER BY priority DESC",
+        (cutoff,),
+    ).fetchall()
+    out: dict = {}
+    for ind in cfg.get("indicators", []):
+        sector, kws, ev = ind.get("sector"), ind.get("keywords", []), []
+        for r in rows:
+            if sector and f'"{sector}"' not in (r["sectors"] or "[]"):
+                continue
+            if any(match_term(f"{r['title']} {r['summary'] or ''}".lower(), k) for k in kws):
+                ev.append({"title": r["title"], "source": r["source"],
+                           "reliability": r["reliability"], "link": r["link"],
+                           "region": r["region"]})
+            if len(ev) >= cap:
+                break
+        out[ind["id"]] = ev
+    return out
+
+
+def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
+    """Assemble the full dashboard payload from the analytics + cluster layers."""
+    labels = _labels()
+    has_llm = _has_column(conn, "articles", "llm_summary")
+    has_judgments = _has_table(conn, "judgments")
+    has_events = _has_table(conn, "events")
+
+    total = conn.execute("SELECT COUNT(*) c FROM articles").fetchone()["c"]
+    proc = conn.execute("SELECT COUNT(*) c FROM articles WHERE processed=1").fetchone()["c"]
+    india = conn.execute("SELECT COUNT(*) c FROM articles WHERE region='india'").fetchone()["c"]
+    world = conn.execute("SELECT COUNT(*) c FROM articles WHERE region='world'").fetchone()["c"]
+    last_ingest = conn.execute("SELECT MAX(fetched_ts) m FROM articles").fetchone()["m"]
+    last_judge = (conn.execute("SELECT MAX(created_ts) m FROM judgments").fetchone()["m"]
+                  if has_judgments else None)
+
+    rows = analytics.top_articles(conn, since=since, top=120)
+    top = []
+    for r in rows:
+        keys = json.loads(r["sectors"] or "[]")
+        ents = json.loads(r["entities"] or "{}")
+        item = {
+            "title": r["title"], "link": r["link"], "source": r["source"],
+            "cluster": r["cluster"], "country": r["country"],
+            "reliability": r["reliability"], "region": r["region"],
+            "priority": round(r["priority"], 1), "ts": r["published_ts"],
+            "sectors": [labels.get(k, k) for k in keys], "sector_keys": keys,
+            "entities": [n for v in ents.values() for n in v][:6],
+            "summary": (r["summary"] or "")[:500],
+        }
+        if has_llm:
+            item["llm_summary"] = r["llm_summary"] or ""
+            item["llm_stance"] = r["llm_stance"] or ""
+            item["llm_bias"] = r["llm_bias"] or ""
+        top.append(item)
+
+    sec_counts: dict = {}
+    for r in rows:
+        for k in json.loads(r["sectors"] or "[]"):
+            sec_counts[k] = sec_counts.get(k, 0) + 1
+    sectors = sorted(({"key": k, "label": labels.get(k, k), "count": v}
+                      for k, v in sec_counts.items()), key=lambda d: -d["count"])
+
+    indicators = analytics.firing_indicators(conn)
+    evmap = _indicator_evidence(conn)
+    for i in indicators:
+        i["evidence"] = evmap.get(i["id"], [])
+    momentum = [{"sector": labels.get(m["sector"], m["sector"]), "current": m["current"],
+                 "previous": m["previous"], "delta": m["delta"]}
+                for m in analytics.momentum(conn)]
+    coverage = [{"cluster": r["cluster"], "n": r["n"]}
+                for r in analytics.coverage_spread(conn, since=since)]
+
+    judgments = []
+    if has_judgments:
+        seen = set()
+        for j in conn.execute("SELECT * FROM judgments ORDER BY created_ts DESC"):
+            if j["indicator_id"] in seen:
+                continue
+            seen.add(j["indicator_id"])
+            jk = set(j.keys())
+            g = lambda k: j[k] if k in jk else None   # tolerate a pre-consensus schema
+            judgments.append({
+                "indicator_id": j["indicator_id"], "name": j["name"],
+                "probability": j["probability"], "confidence": j["confidence"],
+                "text": j["judgment"], "model": j["model"],
+                "drivers": json.loads(j["drivers"] or "[]"),
+                "evidence": json.loads(j["evidence"] or "[]"),
+                "agreement": g("agreement"),
+                "model_a": g("model_a"), "prob_a": g("prob_a"), "conf_a": g("conf_a"),
+                "model_b": g("model_b"), "prob_b": g("prob_b"), "conf_b": g("conf_b"),
+            })
+
+    events = cluster.events_payload(conn, since=since, labels=labels) if has_events else []
+    events_meta = cluster.events_meta(conn) if has_events else {}
+    graph = correlate.build_graph(conn, since=since)
+
+    return {
+        "generated_ts": now_ts(),
+        "generated": datetime.now(timezone.utc).strftime("%H:%M:%S UTC"),
+        "since": since, "has_llm": has_llm, "has_events": has_events,
+        "stats": {"total": total, "processed": proc, "india": india, "world": world,
+                  "firing": sum(1 for i in indicators if i["firing"]),
+                  "events": len(events),
+                  "divergent": cluster.divergent_count(conn, since) if has_events else 0,
+                  "entities": graph["stats"]["entities"], "links": graph["stats"]["links"]},
+        "status": {"last_ingest": last_ingest, "last_judge": last_judge,
+                   "events_built": events_meta.get("built_ts")},
+        "top": top, "sectors": sectors, "indicators": indicators,
+        "momentum": momentum, "coverage": coverage, "judgments": judgments,
+        "events": events, "events_meta": events_meta, "graph": graph,
+    }
+
+
+def _index_html() -> str:
+    return (STATIC_DIR / "index.html").read_text(encoding="utf-8")
+
+
+def render_page(data: dict) -> str:
+    # Safe inline embedding: neutralize sequences that could break out of <script>.
+    blob = (json.dumps(data)
+            .replace("</", "<\\/").replace("<!--", "<\\!--").replace("<script", "<\\script"))
+    return _index_html().replace("/*__DATA__*/null", blob)
+
+
+class _Handler(BaseHTTPRequestHandler):
+    server_version = "TRINETRA/1.0"
+
+    def _send(self, body: bytes, ctype: str):
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_GET(self):
+        try:
+            parts = urlparse(self.path)
+            path, qs = parts.path, parse_qs(parts.query)
+            since = qs.get("since", [self.server.since])[0]
+            if since not in _ALLOWED_SINCE:
+                since = self.server.since
+            if path.startswith("/static/"):
+                base = STATIC_DIR.resolve()
+                target = (STATIC_DIR / path[len("/static/"):]).resolve()
+                if not target.is_relative_to(base) or not target.is_file():
+                    self.send_error(404, "not found")
+                else:
+                    self._send(target.read_bytes(),
+                               _STATIC_TYPES.get(target.suffix.lower(), "application/octet-stream"))
+                return
+            conn = connect()
+            try:
+                if path in ("/", "/index.html"):
+                    self._send(render_page(collect(conn, self.server.since)).encode("utf-8"),
+                               "text/html; charset=utf-8")
+                elif path in ("/api/data", "/api/data.json"):
+                    self._send(json.dumps(collect(conn, since)).encode("utf-8"),
+                               "application/json")
+                elif path == "/health":
+                    self._send(json.dumps(_health()).encode("utf-8"), "application/json")
+                elif path == "/api/ask":
+                    q = (qs.get("q", [""])[0] or "").strip()
+                    if not q:
+                        self._send(b'{"error":"empty question"}', "application/json")
+                    else:
+                        from . import rag       # live retrieve+answer (local; may take seconds)
+                        self._send(json.dumps(rag.ask(conn, q)).encode("utf-8"), "application/json")
+                else:
+                    self.send_error(404, "not found")
+            finally:
+                conn.close()
+        except Exception as exc:        # one bad request must not kill a worker
+            print(f"  [serve-err] {self.path}: {type(exc).__name__}: {exc}")
+            try:
+                self.send_error(500, "internal error")
+            except Exception:
+                pass
+
+    def log_message(self, *args):
+        pass
+
+
+def _health() -> dict:
+    """Liveness for the dashboard status strip (server + local model)."""
+    ollama, model = False, None
+    try:
+        from .enrich_llm import available, DEFAULT_MODEL
+        models = available()
+        ollama = models is not None
+        model = DEFAULT_MODEL if ollama else None
+    except Exception:                   # noqa: BLE001 - health must never raise
+        pass
+    return {"ok": True, "ollama": ollama, "model": model, "server_ts": now_ts()}
+
+
+def serve(port: int = DEFAULT_PORT, since: str = "7d", open_browser: bool = True):
+    httpd = ThreadingHTTPServer((HOST, port), _Handler)
+    httpd.since = since
+    url = f"http://{HOST}:{port}"
+    print(f"[serve] TRINETRA dashboard -> {url}  (Ctrl-C to stop)")
+    print(f"[serve] local only, bound to {HOST} — nothing leaves the box")
+    if open_browser:
+        threading.Timer(0.6, lambda: webbrowser.open(url)).start()
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        print("\n[serve] stopped")
+    finally:
+        httpd.server_close()

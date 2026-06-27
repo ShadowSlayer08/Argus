@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "trinetra",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["trinetra.py", "serve", "--port", "8790", "--no-open"],
+      "port": 8790
+    }
+  ]
+}
