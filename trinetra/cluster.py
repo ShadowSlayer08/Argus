@@ -187,8 +187,8 @@ def _components(vectors: list, threshold: float, gate_s: int) -> dict:
         ai, vi, ti = vectors[i]
         for j in range(i + 1, n):
             aj, vj, tj = vectors[j]
-            if gate_s and ti and tj and abs(ti - tj) > gate_s:
-                continue
+            if gate_s and ti is not None and tj is not None and abs(ti - tj) > gate_s:
+                continue                              # skip only when both timestamps exist
             if _dot(vi, vj) >= threshold:
                 union(ai, aj)
     return {aid: find(aid) for aid, _, _ in vectors}

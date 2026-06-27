@@ -71,3 +71,10 @@ def test_confidence_floor_levels():
 def test_floor_counts_distinct_sources_not_rows():
     dup = [{"source": "A", "reliability": "A"}, {"source": "A", "reliability": "B"}]
     assert _confidence_floor(dup) == "low"            # one distinct source -> low
+
+
+def test_floor_strong_is_distinct_sources_not_rows():
+    # X appears twice (a paraphrase); only ONE distinct strong source -> NOT 'high'
+    ev = [{"source": "X", "reliability": "A"}, {"source": "X", "reliability": "A"},
+          {"source": "Y", "reliability": "C"}, {"source": "Z", "reliability": "C"}]
+    assert _confidence_floor(ev) == "moderate"        # 3 sources, 1 distinct strong

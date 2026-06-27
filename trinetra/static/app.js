@@ -245,16 +245,18 @@ function askHtml(r){
   if(!r)return"";
   if(r.error)return `<div class="empty">${esc(r.error)}</div>`;
   if(!r.answer)return `<div class="empty">no answer</div>`;
-  const ans=esc(r.answer).replace(/\[(\d+)\]/g,'<sup class="cite">[$1]</sup>');
+  const maxN=(r.retrieved||r.sources||[]).length;
+  const ans=esc(r.answer).replace(/\[(\d+)\]/g,(m,n)=>(+n>=1&&+n<=maxN)?`<sup class="cite">[${n}]</sup>`:m);
+  const warn=r.uncited?`<div class="fdiv">&#9888; answer not cited &mdash; treat with caution</div>`:"";
   const src=(r.sources||[]).map(s=>`<div class="evrow"><span class="rel ${esc(s.grade)}">${esc(s.grade)}</span>
-    <span>[${s.n}] <a href="${esc(safeUrl(s.link))}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>
+    <span>[${esc(s.n)}] <a href="${esc(safeUrl(s.link))}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>
     <div class="dmeta">${esc(s.source)} &middot; ${s.region==='india'?'India':'World'} &middot; ~${esc(s.sim)}</div></span></div>`).join("");
-  return `<div class="jud"><div class="body" style="font-size:14px;line-height:1.6">${ans}</div></div>
-    <div class="h"><span class="t">Sources (${(r.sources||[]).length})</span></div>${src||'<div class="empty">no sources</div>'}
-    <div class="dmeta" style="margin-top:8px">answered ONLY from retrieved corpus passages &middot; ${esc(r.model||'')} &middot; never fabricated</div>`;}
+  return `<div class="jud"><div class="body" style="font-size:14px;line-height:1.6">${ans}</div>${warn}</div>
+    <div class="h"><span class="t">Sources (${(r.sources||[]).length})</span></div>${src||'<div class="empty">no cited sources</div>'}
+    <div class="dmeta" style="margin-top:8px">cited passages only &middot; ${esc(r.model||'')} &middot; never fabricated</div>`;}
 function renderAsk(){return kpis()+`<div class="section"><div class="h"><span class="t">Ask the corpus &mdash; RAG</span>
     <span class="pill">grounded &middot; cited &middot; local</span></div>
-    <div class="controls"><input id="askq" placeholder="ask a question about the intel&hellip; (Enter)" style="flex:1;min-width:260px" value="${esc(ASKQ)}">
+    <div class="controls"><input id="askq" data-action="askinput" placeholder="ask a question about the intel&hellip; (Enter)" style="flex:1;min-width:260px" value="${esc(ASKQ)}">
       <button class="btn ${ASKING?'':'on'}" data-action="ask">${ASKING?'thinking&hellip;':'Ask'}</button></div>
     <div id="askresult">${ASKRES?askHtml(ASKRES):'<div class="empty">Type a question &mdash; the local model answers ONLY from retrieved articles, with citations. Nothing is fabricated; if the corpus lacks the answer it says so.</div>'}</div></div>`;}
 async function askSubmit(){const inp=document.getElementById("askq");if(!inp||ASKING)return;
@@ -314,7 +316,8 @@ document.addEventListener("change",e=>{const el=e.target.closest("[data-action]"
   if(el.dataset.action==="since"){SINCE=el.value;writeHash();fetchData();}
   else if(el.dataset.action==="sector"){SF=el.value;renderRows();writeHash();}});
 document.addEventListener("input",e=>{const el=e.target.closest("[data-action]");if(!el)return;
-  if(el.dataset.action==="search"){Q=el.value.toLowerCase();applyFilters();writeHash();}});
+  if(el.dataset.action==="search"){Q=el.value.toLowerCase();applyFilters();writeHash();}
+  else if(el.dataset.action==="askinput"){ASKQ=el.value;}});   // verbatim (no lowercasing)
 document.getElementById("overlay").addEventListener("click",closeDrawer);
 document.getElementById("drawerx").addEventListener("click",closeDrawer);
 document.addEventListener("keydown",e=>{

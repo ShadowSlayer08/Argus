@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# Local data / caches (regenerable: init -> seed-demo -> cluster -> judge)
+trinetra.db
+*.db-journal
+.overseer-cache/
+.trinetra-cache/
+
+# Tooling output
+graphify-out/
+
+# Editor / OS
+.DS_Store
+Thumbs.db

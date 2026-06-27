@@ -74,15 +74,17 @@ retrieval:
   semantic_k: 8                # max semantic candidates considered
   semantic_cap: 6              # max recalled items added to the evidence set
   min_similarity: 0.55         # cosine floor for a semantic candidate
-  corroboration_min_sim: 0.65  # a semantic source raises the confidence floor only above this
   cross_sector: false          # recall stays within the indicator's sector (drift control)
   cap: 12                      # total evidence cap
+  # NOTE: semantic evidence is CONTEXT only — it never raises the confidence floor
+  # (the floor is computed from keyword evidence). INV #6.
 
 # Ask-the-corpus RAG (trinetra/rag.py): free-text Q&A grounded in retrieved articles.
 ask:
-  k: 6                 # passages retrieved per question
-  min_similarity: 0.40 # cosine floor (lower than judgments — favor recall for open Q&A)
-  since: "30d"         # corpus window searched
+  k: 6                  # passages retrieved per question
+  min_similarity: 0.40  # cosine floor for retrieval (favor recall for open Q&A)
+  answer_min_sim: 0.50  # programmatic refusal: if the TOP hit is below this, refuse (don't trust the model to)
+  since: "30d"          # corpus window searched
 
 profiles:
   # --- this project ---

@@ -39,7 +39,9 @@ def _confidence_floor(ev: list) -> str:
     — this raises confidence honestly without fabricating it (INV #6).
     """
     sources = {r["source"] for r in ev}
-    strong = sum(1 for r in ev if (r["reliability"] or "").upper() in ("A", "B"))
+    # count DISTINCT strong sources, not rows — a paraphrase of one outlet is not
+    # two independent confirmations (INV #6).
+    strong = len({r["source"] for r in ev if (r["reliability"] or "").upper() in ("A", "B")})
     if len(sources) >= 3 and strong >= 2:
         return "high"
     if len(sources) >= 2 and strong >= 1:
@@ -209,7 +211,7 @@ def _ensure_vectors(conn: sqlite3.Connection, llm) -> bool:
 
 def _evidence(conn: sqlite3.Connection, indicator: dict, window_h: int, *, cap: int = 12,
               semantic: bool = False, llm=None, sem_k: int = 8, sem_cap: int = 6,
-              min_sim: float = 0.55):
+              min_sim: float = 0.55, cross_sector: bool = False):
     """Hybrid evidence: KEYWORD hits + optional bge-m3 SEMANTIC recall, each tagged.
 
     Returns (evidence: list[dict {.. basis, sim}], keyword_total). FIRING and the
@@ -243,7 +245,8 @@ def _evidence(conn: sqlite3.Connection, indicator: dict, window_h: int, *, cap: 
             from . import cluster
             added = 0
             for aid, sim in cluster.query_similar(
-                    conn, qvec, since_cutoff=cutoff, sector=sector,
+                    conn, qvec, since_cutoff=cutoff,
+                    sector=(None if cross_sector else sector),
                     k=sem_k, min_sim=min_sim, model=llm.embed_model):
                 if added >= sem_cap or len(ev) >= cap:
                     break
@@ -309,21 +312,21 @@ def judge(conn: sqlite3.Connection, *, host: str = DEFAULT_HOST,
                 llm2 = cand
     cfg = load_indicators()
     window_h = cfg.get("window_hours", 168)
-    cmin = rcfg.get("corroboration_min_sim", 0.65)
+    cross_sector = bool(rcfg.get("cross_sector", False))
     made, skipped, not_firing, split, sem_added = 0, 0, 0, 0, 0
 
     for ind in cfg.get("indicators", []):
         ev, total = _evidence(conn, ind, window_h, cap=rcfg.get("cap", 12),
                               semantic=semantic, llm=llm, sem_k=rcfg.get("semantic_k", 8),
                               sem_cap=rcfg.get("semantic_cap", 6),
-                              min_sim=rcfg.get("min_similarity", 0.55))
+                              min_sim=rcfg.get("min_similarity", 0.55),
+                              cross_sector=cross_sector)
         if total < ind.get("threshold", 1):       # firing stays keyword-based
             not_firing += 1
             continue
-        # confidence floor: keyword evidence + only STRONGLY-similar semantic sources
-        floor_ev = [e for e in ev if e["basis"] == "keyword"
-                    or (e["basis"] == "semantic" and (e["sim"] or 0) >= cmin)]
-        floor = _confidence_floor(floor_ev)
+        # confidence floor: KEYWORD evidence ONLY — semantic items are context the model
+        # may weigh, never forced corroboration that lifts the floor (INV #6).
+        floor = _confidence_floor([e for e in ev if e["basis"] == "keyword"])
         sem_n = sum(1 for e in ev if e["basis"] == "semantic")
         sem_added += sem_n
         ev_lines = "\n".join(

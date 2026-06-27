@@ -37,6 +37,14 @@ _STATIC_TYPES = {".html": "text/html; charset=utf-8", ".css": "text/css; charset
                  ".svg": "image/svg+xml", ".ico": "image/x-icon"}
 
 
+def _safe_json(s, default):
+    """json.loads that degrades to `default` on a corrupt/legacy row (never raises)."""
+    try:
+        return json.loads(s) if s else default
+    except (ValueError, TypeError):
+        return default
+
+
 def _labels() -> dict:
     return {k: b.get("label", k) for k, b in load_sectors().get("sectors", {}).items()}
 
@@ -141,8 +149,8 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
                 "indicator_id": j["indicator_id"], "name": j["name"],
                 "probability": j["probability"], "confidence": j["confidence"],
                 "text": j["judgment"], "model": j["model"],
-                "drivers": json.loads(j["drivers"] or "[]"),
-                "evidence": json.loads(j["evidence"] or "[]"),
+                "drivers": _safe_json(j["drivers"], []),
+                "evidence": _safe_json(j["evidence"], []),
                 "agreement": g("agreement"),
                 "model_a": g("model_a"), "prob_a": g("prob_a"), "conf_a": g("conf_a"),
                 "model_b": g("model_b"), "prob_b": g("prob_b"), "conf_b": g("conf_b"),
@@ -218,7 +226,7 @@ class _Handler(BaseHTTPRequestHandler):
                 elif path == "/health":
                     self._send(json.dumps(_health()).encode("utf-8"), "application/json")
                 elif path == "/api/ask":
-                    q = (qs.get("q", [""])[0] or "").strip()
+                    q = (qs.get("q", [""])[0] or "").strip()[:2000]   # cap before embed/prompt
                     if not q:
                         self._send(b'{"error":"empty question"}', "application/json")
                     else:
