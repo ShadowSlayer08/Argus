@@ -20,9 +20,9 @@ from __future__ import annotations
 
 import hashlib
 import json
-import math
 import sqlite3
 
+from cyberbrain.vectors import cosine, dot as _dot, norm as _norm, unit as _unit  # noqa: F401
 from .config import now_ts, parse_since
 from .llm import LLM, load_config as load_llm_config
 
@@ -82,35 +82,8 @@ def migrate(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
-# --- vector math (pure stdlib, no numpy) ------------------------------------
-
-def _norm(v: list[float]) -> float:
-    return math.sqrt(sum(x * x for x in v)) or 1.0
-
-
-def _dot(a: list[float], b: list[float]) -> float:
-    return sum(x * y for x, y in zip(a, b))
-
-
-def _unit(v: list[float]) -> list[float] | None:
-    n = math.sqrt(sum(x * x for x in v))
-    if n == 0.0:
-        return None
-    return [x / n for x in v]
-
-
-def cosine(a: list[float], b: list[float]) -> float:
-    """Cosine similarity; 0.0 on empty / mismatched / zero vectors."""
-    if not a or not b or len(a) != len(b):
-        return 0.0
-    dot = na = nb = 0.0
-    for x, y in zip(a, b):
-        dot += x * y
-        na += x * x
-        nb += y * y
-    if na == 0.0 or nb == 0.0:
-        return 0.0
-    return dot / (math.sqrt(na) * math.sqrt(nb))
+# --- vector math (cosine/unit/dot/norm) now live in cyberbrain.vectors, the
+#     portable retrieval kit; imported above and re-exported for callers/tests.
 
 
 # --- embedding (incremental, fail-soft) -------------------------------------
