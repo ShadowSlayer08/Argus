@@ -54,6 +54,24 @@ sources:
   - {name: India-Pakistan (GN),  feed: "https://news.google.com/rss/search?q=India+Pakistan+when:7d&hl=en-IN&gl=IN&ceid=IN:en",      country: IN, cluster: in-aggregator, reliability: C}
   - {name: CERT-In watch (GN),   feed: "https://news.google.com/rss/search?q=CERT-In+OR+Indian+cyberattack+when:7d&hl=en-IN&gl=IN&ceid=IN:en", country: IN, cluster: in-aggregator, reliability: C}
 
+  # ===================== INDEPENDENT / NON-MAINSTREAM MEDIA ==================
+  # Adversarial-to-power / investigative / fact-check outlets. Distinct clusters
+  # so coverage-spread sees them as their own bias bloc (not lumped with mainstream).
+  # India independents
+  - {name: Scroll.in,         feed: "https://scroll.in/feeds/all.rss",                            country: IN, cluster: in-independent, reliability: C}  # (VERIFY)
+  - {name: Newslaundry,       feed: "https://www.newslaundry.com/feed",                           country: IN, cluster: in-independent, reliability: C}  # (VERIFY)
+  - {name: The Quint,         feed: "https://www.thequint.com/stories.rss",                       country: IN, cluster: in-independent, reliability: C}  # (VERIFY)
+  - {name: The Caravan,       feed: "https://caravanmagazine.in/rss",                             country: IN, cluster: in-independent, reliability: B}  # (VERIFY)
+  - {name: Alt News,          feed: "https://www.altnews.in/feed/",                               country: IN, cluster: in-factcheck,   reliability: B}
+  - {name: The News Minute,   feed: "https://www.thenewsminute.com/feed",                         country: IN, cluster: in-independent, reliability: C}  # (VERIFY)
+  - {name: Down To Earth,     feed: "https://www.downtoearth.org.in/rss-latest",                  country: IN, cluster: in-independent, reliability: C}  # (VERIFY)
+  # International independents / investigative
+  - {name: The Intercept,     feed: "https://theintercept.com/feed/?rss",                         country: US, cluster: intl-independent, reliability: B}
+  - {name: ProPublica,        feed: "https://www.propublica.org/feeds/propublica/main",           country: US, cluster: intl-independent, reliability: B}
+  - {name: openDemocracy,     feed: "https://www.opendemocracy.net/en/rss/",                      country: UK, cluster: intl-independent, reliability: C}  # (VERIFY)
+  - {name: Mother Jones,      feed: "https://www.motherjones.com/feed/",                          country: US, cluster: intl-independent, reliability: C}
+  - {name: The Markup,        feed: "https://themarkup.org/feeds/rss.xml",                        country: US, cluster: intl-independent, reliability: B}  # (VERIFY)
+
   # ===================== GLOBAL — TIER-1 NEWS / STRATEGIC ====================
   - {name: BBC World,         feed: "https://feeds.bbci.co.uk/news/world/rss.xml",                country: UK, cluster: intl-western,  reliability: B}
   - {name: Guardian World,    feed: "https://www.theguardian.com/world/rss",                      country: UK, cluster: intl-western,  reliability: B}

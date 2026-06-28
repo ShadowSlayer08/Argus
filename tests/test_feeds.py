@@ -33,6 +33,13 @@ def test_feeds_added_wire_and_aggregator_coverage():
     assert "in-right" in clusters and "in-left" in clusters  # bias-spread balance
 
 
+def test_feeds_have_independent_media_clusters():
+    clusters = {s["cluster"] for s in load_feeds()["sources"]}
+    assert "in-independent" in clusters                      # Scroll/Newslaundry/Quint/...
+    assert "intl-independent" in clusters                    # Intercept/ProPublica/...
+    assert "in-factcheck" in clusters                        # Alt News
+
+
 def test_google_news_feeds_are_india_localised():
     gn = [s for s in load_feeds()["sources"] if "news.google.com" in (s.get("feed") or "")]
     assert gn, "expected Google News workaround feeds"
