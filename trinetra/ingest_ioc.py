@@ -194,7 +194,22 @@ def _from_urlhaus(rec: dict) -> dict | None:
     }
 
 
-_PARSERS = {"feodo": _from_feodo, "threatfox": _from_threatfox, "urlhaus": _from_urlhaus}
+def _from_sslbl(rec: dict) -> dict | None:
+    ip = rec.get("ip_address") or rec.get("dst_ip")
+    if not ip:
+        return None
+    ts = _parse_ts(rec.get("DateAdded") or rec.get("Firstseen"))
+    return {
+        "indicator": str(ip), "ioc_type": "ip",
+        "threat": rec.get("Listingreason") or "SSL botnet C2",
+        "country": None, "asn": None, "as_name": None, "confidence": None,
+        "first_seen_ts": ts, "last_seen_ts": ts, "tags": ["ssl-c2"],
+    }
+
+
+# JSON-shaped feeds map a record dict -> normalised ioc dict via these.
+_PARSERS = {"feodo": _from_feodo, "threatfox": _from_threatfox,
+            "urlhaus": _from_urlhaus, "sslbl": _from_sslbl}
 
 
 # --- india nexus ------------------------------------------------------------
@@ -226,6 +241,30 @@ def _load_json(file: str | None, url: str):
         return json.loads(resp.read().decode("utf-8"))
 
 
+def _load_text(file: str | None, url: str) -> list:
+    """Read a plaintext blocklist (one indicator per line) -> list of lines."""
+    if file:
+        with open(file, "r", encoding="utf-8") as fh:
+            return fh.read().splitlines()
+    req = urllib.request.Request(url, headers=_UA)
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return resp.read().decode("utf-8", "replace").splitlines()
+
+
+def _parse_text_list(lines: list, ioc_type: str):
+    """Plaintext blocklists (OpenPhish URLs, blocklist.de / CINS IPs): one
+    indicator per line, '#'/';' comments skipped. No geo/threat metadata."""
+    for ln in lines:
+        s = ln.strip()
+        if not s or s[0] in "#;":
+            continue
+        yield {
+            "indicator": s.split()[0], "ioc_type": ioc_type, "threat": None,
+            "country": None, "asn": None, "as_name": None, "confidence": None,
+            "first_seen_ts": None, "last_seen_ts": None, "tags": [],
+        }
+
+
 def ingest_ioc(feed: str, *, file: str | None = None, limit: int | None = None,
                conn: sqlite3.Connection | None = None) -> dict:
     """Ingest one feed (live URL or local --file copy). Returns a report dict."""
@@ -233,11 +272,16 @@ def ingest_ioc(feed: str, *, file: str | None = None, limit: int | None = None,
     fcfg = (cfg.get("feeds") or {}).get(feed)
     if not fcfg:
         raise ValueError(f"unknown feed {feed!r}; configure it in config/ioc.yaml")
-    if feed not in _PARSERS:
-        raise ValueError(f"no parser for feed {feed!r}")
-    raw = _load_json(file, fcfg.get("url", ""))
-    records = _records(raw)
-    mapper = _PARSERS[feed]
+    fmt = (fcfg.get("format") or "json").lower()
+    if fmt == "text":
+        lines = _load_text(file, fcfg.get("url", ""))
+        normed = list(_parse_text_list(lines, fcfg.get("ioc_type", "ip")))
+    else:
+        mapper = _PARSERS.get(feed)
+        if not mapper:
+            raise ValueError(f"no parser for feed {feed!r}")
+        raw = _load_json(file, fcfg.get("url", ""))
+        normed = [m for m in (mapper(r) for r in _records(raw)) if m]
     india_asns = _india_asns(cfg)
     reliability = fcfg.get("reliability")
 
@@ -249,10 +293,7 @@ def ingest_ioc(feed: str, *, file: str | None = None, limit: int | None = None,
                     conn.execute("SELECT indicator, ioc_type FROM iocs WHERE source=?", (feed,))}
         now = now_ts()
         added = updated = india = seen = 0
-        for rec in records:
-            norm = mapper(rec)
-            if not norm:
-                continue
+        for norm in normed:
             if limit is not None and seen >= limit:
                 break
             seen += 1
@@ -275,7 +316,7 @@ def ingest_ioc(feed: str, *, file: str | None = None, limit: int | None = None,
             if nexus:
                 india += 1
         conn.commit()
-        return {"feed": feed, "records": len(records), "ingested": seen,
+        return {"feed": feed, "records": len(normed), "ingested": seen,
                 "added": added, "updated": updated, "india_nexus": india}
     finally:
         if own:

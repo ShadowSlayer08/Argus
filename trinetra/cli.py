@@ -388,9 +388,14 @@ def build_parser() -> argparse.ArgumentParser:
     pa.add_argument("--host", default=DEFAULT_HOST)
     pa.set_defaults(func=cmd_ask)
 
-    pio = sub.add_parser("ioc", help="pull abuse.ch threat-infra feeds (Feodo/ThreatFox/URLhaus)")
-    pio.add_argument("--feed", choices=["feodo", "threatfox", "urlhaus", "all"], default="all")
-    pio.add_argument("--file", help="local feed JSON copy (offline; needs a specific --feed)")
+    try:                                  # feed list is data (config/ioc.yaml), not hardcoded
+        from .config import load_ioc
+        _ioc_feeds = list((load_ioc().get("feeds") or {}).keys())
+    except Exception:                     # noqa: BLE001 - missing/bad config must not break the parser
+        _ioc_feeds = []
+    pio = sub.add_parser("ioc", help="pull key-free threat-infra feeds (abuse.ch, OpenPhish, blocklist.de, CINS)")
+    pio.add_argument("--feed", choices=(_ioc_feeds + ["all"]) or ["all"], default="all")
+    pio.add_argument("--file", help="local feed copy (offline; needs a specific --feed)")
     pio.add_argument("--limit", type=int, help="max records this run")
     pio.set_defaults(func=cmd_ioc)
 

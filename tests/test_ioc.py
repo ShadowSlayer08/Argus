@@ -158,6 +158,43 @@ def test_ingest_all_skips_dead_feed(conn, monkeypatch):
     assert any(r.get("added") == 1 for r in reps)                # others still ran
 
 
+# --- additional feeds: SSLBL (new json shape) + plaintext blocklists --------
+
+def test_parse_text_list_skips_comments_and_extracts_token():
+    lines = ["# header", "; comment", "", "1.2.3.4", "5.6.7.8 trailing junk", "http://evil.test/x"]
+    out = list(ioc._parse_text_list(lines, "ip"))
+    assert [r["indicator"] for r in out] == ["1.2.3.4", "5.6.7.8", "http://evil.test/x"]
+    assert all(r["ioc_type"] == "ip" for r in out)
+
+
+def test_sslbl_parser():
+    r = ioc._from_sslbl({"ip_address": "9.9.9.9", "DateAdded": "2024-05-01 10:00:00",
+                         "Listingreason": "Dridex C2"})
+    assert r["indicator"] == "9.9.9.9" and r["ioc_type"] == "ip"
+    assert r["threat"] == "Dridex C2" and r["last_seen_ts"] is not None
+    assert ioc._from_sslbl({"foo": 1}) is None
+
+
+def test_ingest_text_blocklist(conn, tmp_path):
+    p = tmp_path / "openphish.txt"
+    p.write_text("# OpenPhish feed\nhttp://a.test/p\nhttp://b.test/q\n", encoding="utf-8")
+    rep = ioc.ingest_ioc("openphish", file=str(p), conn=conn)
+    assert rep["added"] == 2
+    rows = conn.execute("SELECT ioc_type, source FROM iocs ORDER BY indicator").fetchall()
+    assert [r["ioc_type"] for r in rows] == ["url", "url"]
+    assert all(r["source"] == "openphish" for r in rows)
+
+
+def test_ingest_sslbl_json(conn, tmp_path):
+    raw = [{"ip_address": "203.0.113.9", "DateAdded": "2024-06-01 00:00:00", "Listingreason": "Emotet C2"}]
+    p = tmp_path / "sslbl.json"
+    p.write_text(json.dumps(raw), encoding="utf-8")
+    rep = ioc.ingest_ioc("sslbl", file=str(p), conn=conn)
+    assert rep["added"] == 1
+    row = conn.execute("SELECT * FROM iocs WHERE source='sslbl'").fetchone()
+    assert row["ioc_type"] == "ip" and row["threat"] == "Emotet C2"
+
+
 # --- seed + analytics -------------------------------------------------------
 
 def test_seed_and_overview(conn):

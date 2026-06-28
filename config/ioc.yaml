@@ -16,6 +16,26 @@ feeds:
   urlhaus:                    # URLhaus — recent malware-distribution URLs
     url: https://urlhaus.abuse.ch/downloads/json_recent/
     reliability: B
+  sslbl:                      # abuse.ch SSL Blacklist — botnet C2 IPs (JSON, feodo-like)
+    url: https://sslbl.abuse.ch/blacklist/sslipblacklist.json
+    reliability: B
+  # Plaintext blocklists (one indicator per line) — key-free. format: text tells
+  # the ingester to use the line parser; ioc_type sets the indicator kind.
+  openphish:                  # OpenPhish — community phishing URLs
+    url: https://openphish.com/feed.txt
+    reliability: C
+    format: text
+    ioc_type: url
+  blocklist_de:               # blocklist.de — attacking IPs (fail2ban reports)
+    url: https://lists.blocklist.de/lists/all.txt
+    reliability: C
+    format: text
+    ioc_type: ip
+  cinsscore:                  # CINS Army (CI Army) — poor-reputation attacker IPs
+    url: https://cinsscore.com/list/ci-badguys.txt
+    reliability: C
+    format: text
+    ioc_type: ip
 
 # India network gazetteer — ASN -> operator. An indicator whose hosting ASN is
 # here (or whose geo country is IN) is flagged india_nexus. Free-form and
