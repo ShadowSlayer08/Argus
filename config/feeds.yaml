@@ -141,6 +141,19 @@ sources:
   # ===================== CYBER — VULN / KEV (structured, not RSS) =============
   - {name: CISA KEV,          feed: null,                                                         country: US, cluster: vuln-feed,     reliability: A}
 
+  # ===================== MEDIUM (community / analysis) =======================
+  # Medium exposes RSS per tag/publication/user (/feed/...). Standard RSS 2.0 with
+  # content:encoded — feedparser handles it, NO new parser needed (INV #1). Quirk:
+  # tag/publication feeds return only the latest ~10 items, so re-run `ingest`
+  # often to catch the stream. Community-authored -> reliability D (unvetted),
+  # cluster `medium` so it is graded + bias-bucketed as its own bloc.
+  - {name: Medium — Cybersecurity, feed: "https://medium.com/feed/tag/cybersecurity",            country: INTL, cluster: medium, reliability: D}
+  - {name: Medium — OSINT,         feed: "https://medium.com/feed/tag/osint",                     country: INTL, cluster: medium, reliability: D}
+  - {name: Medium — Threat Intel,  feed: "https://medium.com/feed/tag/threat-intelligence",       country: INTL, cluster: medium, reliability: D}
+  - {name: Medium — Geopolitics,   feed: "https://medium.com/feed/tag/geopolitics",               country: INTL, cluster: medium, reliability: D}
+  - {name: Medium — India,         feed: "https://medium.com/feed/tag/india",                     country: INTL, cluster: medium, reliability: D}
+  - {name: InfoSec Write-ups,      feed: "https://infosecwriteups.com/feed",                      country: INTL, cluster: medium, reliability: C}  # (VERIFY)
+
   # ============================== TECH =======================================
   - {name: TechCrunch,        feed: "https://techcrunch.com/feed/",                               country: US, cluster: tech-trade,    reliability: C}
   - {name: Ars Technica,      feed: "https://feeds.arstechnica.com/arstechnica/index",            country: US, cluster: tech-trade,    reliability: B}

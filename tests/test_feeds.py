@@ -38,6 +38,7 @@ def test_feeds_have_independent_media_clusters():
     assert "in-independent" in clusters                      # Scroll/Newslaundry/Quint/...
     assert "intl-independent" in clusters                    # Intercept/ProPublica/...
     assert "in-factcheck" in clusters                        # Alt News
+    assert "medium" in clusters                              # Medium tag/publication feeds
 
 
 def test_google_news_feeds_are_india_localised():
