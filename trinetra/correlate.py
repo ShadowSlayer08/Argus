@@ -38,10 +38,13 @@ def _has_iocs(conn: sqlite3.Connection) -> bool:
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='iocs'").fetchone() is not None
 
 
-def _ioc_layer(conn: sqlite3.Connection, cutoff: int | None):
+def _ioc_layer(conn: sqlite3.Connection, cutoff: int | None, top_malware: int = 16):
     """IOC table -> (counts, types, edges). Each indicator links its malware
     family to the hosting country (mapped to the news layer's name) and ASN —
-    connecting threat-infrastructure to the geopolitical graph. Computed, honest."""
+    connecting threat-infrastructure to the geopolitical graph. Computed, honest.
+
+    Capped to the top `top_malware` families by indicator count (keeping only the
+    ASNs/countries they touch) so the overlay stays readable, not a hairball."""
     if not _has_iocs(conn):
         return {}, {}, {}
     q = "SELECT threat, country, asn FROM iocs"
@@ -72,7 +75,22 @@ def _ioc_layer(conn: sqlite3.Connection, cutoff: int | None):
         if mal and asn:
             k = tuple(sorted((mal, asn)))
             ew[k] = ew.get(k, 0) + 1
-    return count, typ, ew
+
+    # keep only the top malware families + the ASNs/countries they connect to
+    mals = sorted((n for n, t in typ.items() if t == "malware"),
+                  key=lambda n: -count[n])[:top_malware]
+    malset = set(mals)
+    kept_edges: dict = {}
+    keep = set(mals)
+    for (a, b), w in ew.items():
+        m = a if a in malset else (b if b in malset else None)
+        if m is None:
+            continue
+        kept_edges[(a, b)] = w
+        keep.add(b if a == m else a)
+    count = {n: count[n] for n in keep if n in count}
+    typ = {n: typ[n] for n in keep if n in typ}
+    return count, typ, kept_edges
 
 
 def build_graph(conn: sqlite3.Connection, *, since: str = "7d", sector: str | None = None,

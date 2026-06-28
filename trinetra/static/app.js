@@ -188,7 +188,7 @@ function healthStrip(){const st=DATA.status||{};
      <span class="s">last judged ${ago(st.last_judge)} ago</span>
      <span class="s" style="margin-left:auto">${esc(DATA.generated||'')}</span>`;}
 /* ---- graph view: entity correlation (vanilla force layout, offline) ---- */
-const GTYPE={country:'#45d0e0',actor:'#ff5c72',org:'#ffb84d',vuln:'#38d39f',malware:'#c678dd',asn:'#7f8fa6'};
+const GTYPE={country:'#38bdf8',actor:'#fb7185',org:'#fbbf24',vuln:'#34d399',malware:'#a78bfa',asn:'#94a3b8'};
 let _glay={sig:null,nodes:null};
 function _gh(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;}
 function layoutGraph(g){
@@ -223,10 +223,11 @@ function drawGraph(){const svg=document.getElementById("graph");if(!svg)return;
   const nodes=layoutGraph(g),P={};nodes.forEach(n=>P[n.id]=n);
   const maxC=Math.max(1,...nodes.map(n=>n.count));let h='';
   (g.edges||[]).forEach(e=>{const A=P[e.source],B=P[e.target];if(!A||!B)return;
-    h+=`<line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="#26354a" stroke-width="${Math.min(4,e.weight)}"/>`;});
+    const xl=(A.type==='malware'||B.type==='malware'||A.type==='asn'||B.type==='asn');
+    h+=`<line x1="${A.x.toFixed(1)}" y1="${A.y.toFixed(1)}" x2="${B.x.toFixed(1)}" y2="${B.y.toFixed(1)}" stroke="${xl?'#7c6cf0':'#3a506b'}" stroke-opacity="${xl?0.85:0.55}" stroke-width="${Math.min(4,e.weight)}"/>`;});
   nodes.forEach(n=>{const r=5+Math.round(n.count/maxC*10),c=GTYPE[n.type]||'#8194ab';
     h+=`<g class="gnode" data-action="entity" data-id="${esc(n.id)}">
-      <circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${r}" fill="${c}" fill-opacity="0.85" stroke="#0a111c" stroke-width="1.5"/>
+      <circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${r}" fill="${c}" fill-opacity="0.92" stroke="#0a111c" stroke-width="1.5"/>
       <text x="${n.x.toFixed(1)}" y="${(n.y-r-3).toFixed(1)}" text-anchor="middle">${esc(n.label)}</text></g>`;});
   svg.innerHTML=h;}
 function drawerEntity(name){const g=DATA.graph||{nodes:[],edges:[]};
@@ -281,6 +282,27 @@ function drawerIoc(r){return `<h3 style="word-break:break-all">${esc(r.indicator
    <div class="dmeta">last seen ${age(r.last_seen_ts)} ago &middot; flagged india-nexus (hosting geo IN or gazetteer ASN)</div>
    ${(r.tags||[]).length?`<div style="margin-top:8px">${r.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>`:''}
    <div class="dmeta" style="margin-top:10px">abuse.ch ${esc(r.source)} &middot; hosting infrastructure, not a named victim &middot; observed counts, never fabricated</div>`;}
+/* offline world map: country centroids -> equirectangular dots (no asset, no net) */
+const _CC={IN:[22,79],CN:[35,103],PK:[30,69],RU:[61,90],US:[39,-98],DE:[51,10],FR:[46,2],GB:[54,-2],NL:[52,5],JP:[36,138],KR:[37,128],KP:[40,127],IR:[32,53],IL:[31,35],SA:[24,45],AE:[24,54],TR:[39,35],UA:[49,32],SE:[62,15],CH:[47,8],IT:[42,12],ES:[40,-4],PT:[39,-8],BR:[-10,-52],CA:[58,-106],AU:[-25,134],SG:[1.3,103.8],HK:[22.3,114.1],TW:[24,121],VN:[16,108],TH:[15,101],ID:[-2,118],MY:[4,102],PH:[12,122],BD:[24,90],LK:[7,81],NP:[28,84],MM:[21,96],AF:[33,65],IQ:[33,44],EG:[26,30],ZA:[-29,24],NG:[9,8],KE:[0,38],MX:[23,-102],AR:[-35,-65],CL:[-33,-71],CO:[4,-73],PL:[52,19],RO:[46,25],CZ:[49,15],AT:[47,14],BE:[50,4],DK:[56,9],NO:[62,9],FI:[64,26],GR:[39,22],HU:[47,19],BG:[43,25],RS:[44,21],IE:[53,-8],NZ:[-42,172],QA:[25,51],KW:[29,47],JO:[31,36],LB:[34,36],SY:[35,38],BY:[53,28],KZ:[48,67],UZ:[41,64],LV:[57,25],LT:[55,24],EE:[59,26],SK:[49,19],MD:[47,28],GE:[42,43],MN:[46,105],BT:[27,90]};
+function _proj(lat,lon){return [(lon+180)/360*720,(78-lat)/134*330];}
+function iocMap(io){
+  const data=(io.by_country||[]).filter(r=>_CC[r.country]);
+  if(!data.length)return"";
+  const max=Math.max(1,...data.map(r=>r.c));
+  let grat="";
+  for(let lon=-180;lon<=180;lon+=60){const x=((lon+180)/360*720).toFixed(0);grat+=`<line x1="${x}" y1="0" x2="${x}" y2="330" stroke="#15263b" stroke-width="0.5"/>`;}
+  for(let lat=-60;lat<=90;lat+=30){const y=((78-lat)/134*330).toFixed(0);grat+=`<line x1="0" y1="${y}" x2="720" y2="${y}" stroke="#15263b" stroke-width="0.5"/>`;}
+  const dots=data.map(r=>{const p=_proj(_CC[r.country][0],_CC[r.country][1]),x=p[0].toFixed(1),y=p[1].toFixed(1);
+    const rad=3+Math.sqrt(r.c/max)*13,india=r.country==="IN",ratio=r.c/max;
+    const col=india?"var(--india)":(ratio>0.66?"#fb7185":ratio>0.33?"#fbbf24":"#38bdf8");
+    return `<g><title>${esc(r.country)} — ${r.c} indicator${r.c!==1?'s':''}${r.india?(' · '+r.india+' india-nexus'):''}</title>
+      ${india?`<circle cx="${x}" cy="${y}" r="${(rad+5).toFixed(1)}" fill="none" stroke="var(--india)" stroke-width="1.5" stroke-opacity="0.7"/>`:''}
+      <circle cx="${x}" cy="${y}" r="${rad.toFixed(1)}" fill="${col}" fill-opacity="0.82" stroke="#0a111c" stroke-width="0.8"/>
+      ${(india||ratio>0.5)?`<text x="${x}" y="${(p[1]-rad-3).toFixed(1)}" text-anchor="middle" fill="#cdd9ea" font-size="10" font-weight="600">${esc(r.country)}</text>`:''}</g>`;}).join("");
+  return `<div class="section"><div class="h"><span class="t">Where malicious infrastructure is hosted</span>
+    <span class="pill">${data.length} countries geolocated · India highlighted</span></div>
+    <svg viewBox="0 0 720 330" class="iocmap" preserveAspectRatio="xMidYMid meet"><rect width="720" height="330" fill="#0a1422"/>${grat}${dots}</svg>
+    <div class="dmeta">dot size = indicator count · only feed-provided geo is shown (most IOCs need GeoIP enrichment to place) · hosting location, not victim</div></div>`;}
 function renderThreats(){const io=DATA.iocs;
   if(!DATA.has_iocs||!io)return `<div class="section"><div class="h"><span class="t">Threat infrastructure &mdash; abuse.ch</span></div>
     <div class="empty">No IOCs yet &mdash; run <span class="kbd">python trinetra.py ioc</span> (live) or <span class="kbd">python trinetra.py seed-ioc</span> (offline). Feeds: Feodo Tracker, ThreatFox, URLhaus.</div></div>`;
@@ -306,7 +328,7 @@ function renderThreats(){const io=DATA.iocs;
      <td>${esc(r.threat||'-')}</td>
      <td class="mono">${r.asn?'AS'+esc(r.asn):''} <span class="age">${esc(r.as_name||r.country||'')}</span></td>
      <td class="age mono">${age(r.last_seen_ts)}</td></tr>`).join("");
-  return kpi+`<div class="grid2">
+  return kpi+iocMap(io)+`<div class="grid2">
     <div class="section"><div class="h"><span class="t">On Indian networks</span><span class="pill">${(io.india||[]).length} shown &middot; geo IN or gazetteer ASN</span></div>
       <table><thead><tr><th>Rel</th><th>Type</th><th>Indicator</th><th>Malware</th><th>Hosting</th><th>Seen</th></tr></thead>
       <tbody>${irows||'<tr><td colspan=6 class=empty>none on Indian networks in window</td></tr>'}</tbody></table>
