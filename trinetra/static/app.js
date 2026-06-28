@@ -188,7 +188,7 @@ function healthStrip(){const st=DATA.status||{};
      <span class="s">last judged ${ago(st.last_judge)} ago</span>
      <span class="s" style="margin-left:auto">${esc(DATA.generated||'')}</span>`;}
 /* ---- graph view: entity correlation (vanilla force layout, offline) ---- */
-const GTYPE={country:'#45d0e0',actor:'#ff5c72',org:'#ffb84d',vuln:'#38d39f'};
+const GTYPE={country:'#45d0e0',actor:'#ff5c72',org:'#ffb84d',vuln:'#38d39f',malware:'#c678dd',asn:'#7f8fa6'};
 let _glay={sig:null,nodes:null};
 function _gh(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h;}
 function layoutGraph(g){

@@ -158,11 +158,12 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
 
     events = cluster.events_payload(conn, since=since, labels=labels) if has_events else []
     events_meta = cluster.events_meta(conn) if has_events else {}
-    graph = correlate.build_graph(conn, since=since)
 
     has_iocs = _has_table(conn, "iocs")
     iocs = ingest_ioc.overview(conn, since=since) if has_iocs else None
     ioc_meta = ingest_ioc.meta(conn) if has_iocs else {}
+
+    graph = correlate.build_graph(conn, since=since, include_iocs=has_iocs)
 
     return {
         "generated_ts": now_ts(),
