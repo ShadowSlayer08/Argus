@@ -23,6 +23,7 @@ function findArticle(link){return (DATA.top||[]).find(a=>a.link===link);}
 function findIndicator(id){return (DATA.indicators||[]).find(i=>i.id===id);}
 function findJudgment(id){return (DATA.judgments||[]).find(j=>j.indicator_id===id);}
 function findEvent(id){return (DATA.events||[]).find(e=>String(e.id)===String(id));}
+function findIoc(ind){return ((DATA.iocs||{}).india||[]).find(r=>r.indicator===ind);}
 
 /* ---- drawer ---- */
 function openDrawer(html){document.getElementById("drawerbody").innerHTML=html;
@@ -267,12 +268,63 @@ async function askSubmit(){const inp=document.getElementById("askq");if(!inp||AS
   catch(e){ASKRES={error:"request failed — is the server running?"};}
   ASKING=false;const b2=document.getElementById("askresult");if(b2)b2.innerHTML=askHtml(ASKRES);}
 
-const VIEWS={commander:renderCommander,detailed:renderDetailed,events:renderEvents,graph:renderGraph,ask:renderAsk};
+/* ---- threats view: IOC / malicious-infrastructure (abuse.ch, honest counts) ---- */
+function iocBar(rows,labelFn,max,flag){return (rows||[]).map(r=>
+  `<div class="rw"><span class="l" style="width:220px">${labelFn(r)}</span>
+    <span class="b"><i class="${flag&&flag(r)?'inx':''}" style="width:${Math.round(r.c/max*100)}%"></i></span>
+    <span class="v mono">${r.c}</span></div>`).join("");}
+function drawerIoc(r){return `<h3 style="word-break:break-all">${esc(r.indicator)}</h3>
+   <div class="dmeta"><span class="rel ${esc(r.reliability||'')}">${esc(r.reliability||'?')}</span> ${esc(r.ioc_type)} &middot; ${esc(r.source)}
+     &middot; ${r.country?esc(r.country):'geo ?'}${r.asn?' &middot; AS'+r.asn+' '+esc(r.as_name||''):''}</div>
+   ${r.threat?`<p>malware / threat: <b>${esc(r.threat)}</b></p>`:''}
+   ${r.confidence!=null?`<div class="dmeta">feed confidence: ${esc(r.confidence)}</div>`:''}
+   <div class="dmeta">last seen ${age(r.last_seen_ts)} ago &middot; flagged india-nexus (hosting geo IN or gazetteer ASN)</div>
+   ${(r.tags||[]).length?`<div style="margin-top:8px">${r.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>`:''}
+   <div class="dmeta" style="margin-top:10px">abuse.ch ${esc(r.source)} &middot; hosting infrastructure, not a named victim &middot; observed counts, never fabricated</div>`;}
+function renderThreats(){const io=DATA.iocs;
+  if(!DATA.has_iocs||!io)return `<div class="section"><div class="h"><span class="t">Threat infrastructure &mdash; abuse.ch</span></div>
+    <div class="empty">No IOCs yet &mdash; run <span class="kbd">python trinetra.py ioc</span> (live) or <span class="kbd">python trinetra.py seed-ioc</span> (offline). Feeds: Feodo Tracker, ThreatFox, URLhaus.</div></div>`;
+  const kpi=`<div class="strip">
+    <div class="kpi alert"><div class="v mono">${io.total||0}</div><div class="k">INDICATORS</div></div>
+    <div class="kpi india"><div class="v mono">${io.india_nexus||0}</div><div class="k">ON INDIAN NETS</div></div>
+    <div class="kpi"><div class="v mono">${(io.by_country||[]).length}</div><div class="k">HOSTING GEOS</div></div>
+    <div class="kpi"><div class="v mono">${(io.by_asn||[]).length}</div><div class="k">HOSTING ASNS</div></div>
+    <div class="kpi"><div class="v mono">${(io.by_malware||[]).length}</div><div class="k">MALWARE FAMILIES</div></div>
+    <div class="kpi"><div class="v mono">${(io.sources||[]).length}</div><div class="k">FEEDS</div></div></div>`;
+  const maxc=Math.max(1,...(io.by_country||[]).map(r=>r.c));
+  const maxa=Math.max(1,...(io.by_asn||[]).map(r=>r.c));
+  const maxm=Math.max(1,...(io.by_malware||[]).map(r=>r.c));
+  const geo=iocBar(io.by_country,r=>`<span class="badge ${r.country==='IN'?'in':'wo'}">${esc(r.country)}</span>${r.india?` <span class="age">${r.india} india</span>`:''}`,maxc,r=>r.india>0);
+  const asn=iocBar(io.by_asn,r=>`<span class="mono">AS${esc(r.asn)}</span> <span class="age">${esc(r.as_name||r.country||'')}</span>`,maxa,r=>r.india>0);
+  const mal=iocBar(io.by_malware,r=>esc(r.threat),maxm);
+  const types=(io.by_type||[]).map(t=>`<span class="chip">${esc(t.ioc_type)} <b>${t.c}</b></span>`).join("");
+  const prov=(io.sources||[]).map(s=>`<span class="chip"><span class="rel ${esc(s.reliability||'')}">${esc(s.reliability||'?')}</span> ${esc(s.source)} <b>${s.c}</b> &middot; ${ago(s.fetched)} ago</span>`).join("");
+  const irows=(io.india||[]).map(r=>`<tr data-action="ioc" data-ind="${esc(r.indicator)}">
+     <td><span class="rel ${esc(r.reliability||'')}">${esc(r.reliability||'?')}</span></td>
+     <td class="mono">${esc(r.ioc_type)}</td>
+     <td class="mono" style="word-break:break-all;max-width:240px">${esc(r.indicator)}</td>
+     <td>${esc(r.threat||'-')}</td>
+     <td class="mono">${r.asn?'AS'+esc(r.asn):''} <span class="age">${esc(r.as_name||r.country||'')}</span></td>
+     <td class="age mono">${age(r.last_seen_ts)}</td></tr>`).join("");
+  return kpi+`<div class="grid2">
+    <div class="section"><div class="h"><span class="t">On Indian networks</span><span class="pill">${(io.india||[]).length} shown &middot; geo IN or gazetteer ASN</span></div>
+      <table><thead><tr><th>Rel</th><th>Type</th><th>Indicator</th><th>Malware</th><th>Hosting</th><th>Seen</th></tr></thead>
+      <tbody>${irows||'<tr><td colspan=6 class=empty>none on Indian networks in window</td></tr>'}</tbody></table>
+      <div class="dmeta" style="margin-top:8px">hosting location, not victim &middot; click a row for detail &middot; counts observed, never fabricated</div></div>
+    <div>
+      <div class="section"><div class="h"><span class="t">Hosting geography</span><span class="pill">top ${(io.by_country||[]).length}</span></div>${geo||'<div class="empty">no geo data</div>'}</div>
+      <div class="section"><div class="h"><span class="t">Hosting ASNs</span></div>${asn||'<div class="empty">no asn data</div>'}</div>
+      <div class="section"><div class="h"><span class="t">Malware families</span></div>${mal||'<div class="empty">none</div>'}</div>
+      <div class="section"><div class="h"><span class="t">Indicator types</span></div><div style="display:flex;flex-wrap:wrap;gap:6px">${types||'<span class="dmeta">-</span>'}</div></div>
+      <div class="section"><div class="h"><span class="t">Feeds &amp; freshness</span></div><div style="display:flex;flex-wrap:wrap;gap:6px">${prov||'<span class="dmeta">no feeds</span>'}</div></div>
+    </div></div>`;}
+
+const VIEWS={commander:renderCommander,detailed:renderDetailed,events:renderEvents,graph:renderGraph,threats:renderThreats,ask:renderAsk};
 function render(){document.getElementById("stage").innerHTML=(VIEWS[VIEW]||renderCommander)();
   if(VIEW==="detailed")renderRows();if(VIEW==="events")renderEventsList();if(VIEW==="graph")drawGraph();healthStrip();
   document.getElementById("foot").innerHTML="TRINETRA &middot; local &amp; offline &middot; no cloud &middot; no telemetry &middot; "
     +(DATA.has_llm?"LLM layer active":"LLM layer idle")+" &middot; window "+esc(SINCE||"all")
-    +" &middot; <span class='kbd'>c</span>/<span class='kbd'>d</span>/<span class='kbd'>e</span>/<span class='kbd'>g</span>/<span class='kbd'>a</span> views, <span class='kbd'>/</span> search, <span class='kbd'>r</span> refresh";
+    +" &middot; <span class='kbd'>c</span>/<span class='kbd'>d</span>/<span class='kbd'>e</span>/<span class='kbd'>g</span>/<span class='kbd'>t</span>/<span class='kbd'>a</span> views, <span class='kbd'>/</span> search, <span class='kbd'>r</span> refresh";
   writeHash();}
 
 /* ---- live fetch ---- */
@@ -311,6 +363,7 @@ document.addEventListener("click",e=>{const el=e.target.closest("[data-action]")
   else if(a==="judgment"){const x=findJudgment(el.dataset.id);if(x)openDrawer(drawerJudgment(x));}
   else if(a==="event"){const x=findEvent(el.dataset.id);if(x)openDrawer(drawerEvent(x));}
   else if(a==="entity"){if(el.dataset.id)openDrawer(drawerEntity(el.dataset.id));}
+  else if(a==="ioc"){const x=findIoc(el.dataset.ind);if(x)openDrawer(drawerIoc(x));}
   else if(a==="ask"){askSubmit();}});
 document.addEventListener("change",e=>{const el=e.target.closest("[data-action]");if(!el)return;
   if(el.dataset.action==="since"){SINCE=el.value;writeHash();fetchData();}
@@ -328,6 +381,7 @@ document.addEventListener("keydown",e=>{
   else if(e.key==="d")setView("detailed");
   else if(e.key==="e")setView("events");
   else if(e.key==="g")setView("graph");
+  else if(e.key==="t")setView("threats");
   else if(e.key==="a")setView("ask");
   else if(e.key==="r"){fetchData();fetchHealth();}
   else if(e.key==="/"){e.preventDefault();if(VIEW==="commander")setView("detailed");const q=document.getElementById("q");if(q)q.focus();}});

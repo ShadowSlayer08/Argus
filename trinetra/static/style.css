@@ -93,6 +93,7 @@ tbody tr{cursor:pointer}tr:hover td{background:#0c1623}
 .rw{display:flex;align-items:center;gap:9px;padding:4px 0;font-size:12px}
 .rw .l{width:130px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rw .b{flex:1;height:8px;background:#0e1a26;border-radius:4px}.rw .b i{display:block;height:100%;background:var(--cyan);border-radius:4px}
+.rw .b i.inx{background:var(--india)}
 .rw .v{width:26px;text-align:right;color:var(--dim)}
 .empty{color:var(--faint);font-size:13px;padding:10px 0}
 footer{color:var(--faint);font-size:11px;margin-top:22px;border-top:1px solid var(--line);padding-top:10px}

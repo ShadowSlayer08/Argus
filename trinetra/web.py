@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
-from . import analytics, cluster, correlate
+from . import analytics, cluster, correlate, ingest_ioc
 from .config import load_indicators, load_sectors, now_ts
 from .db import connect
 from .enrich import match_term
@@ -160,20 +160,28 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
     events_meta = cluster.events_meta(conn) if has_events else {}
     graph = correlate.build_graph(conn, since=since)
 
+    has_iocs = _has_table(conn, "iocs")
+    iocs = ingest_ioc.overview(conn, since=since) if has_iocs else None
+    ioc_meta = ingest_ioc.meta(conn) if has_iocs else {}
+
     return {
         "generated_ts": now_ts(),
         "generated": datetime.now(timezone.utc).strftime("%H:%M:%S UTC"),
         "since": since, "has_llm": has_llm, "has_events": has_events,
+        "has_iocs": has_iocs,
         "stats": {"total": total, "processed": proc, "india": india, "world": world,
                   "firing": sum(1 for i in indicators if i["firing"]),
                   "events": len(events),
                   "divergent": cluster.divergent_count(conn, since) if has_events else 0,
-                  "entities": graph["stats"]["entities"], "links": graph["stats"]["links"]},
+                  "entities": graph["stats"]["entities"], "links": graph["stats"]["links"],
+                  "iocs": iocs["total"] if iocs else 0,
+                  "iocs_india": iocs["india_nexus"] if iocs else 0},
         "status": {"last_ingest": last_ingest, "last_judge": last_judge,
-                   "events_built": events_meta.get("built_ts")},
+                   "events_built": events_meta.get("built_ts"),
+                   "last_ioc": ioc_meta.get("fetched_ts")},
         "top": top, "sectors": sectors, "indicators": indicators,
         "momentum": momentum, "coverage": coverage, "judgments": judgments,
-        "events": events, "events_meta": events_meta, "graph": graph,
+        "events": events, "events_meta": events_meta, "graph": graph, "iocs": iocs,
     }
 
 
