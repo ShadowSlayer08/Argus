@@ -36,6 +36,10 @@ def load_indicators() -> dict:
     return _load("indicators.yaml")
 
 
+def load_ioc() -> dict:
+    return _load("ioc.yaml")
+
+
 # --- time helpers -----------------------------------------------------------
 
 def now_ts() -> int:

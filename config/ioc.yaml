@@ -1,0 +1,50 @@
+# IOC / threat-infrastructure config (config is data — INV #1).
+#
+# Key-free abuse.ch feeds (no API key, bulk JSON, offline-cacheable via --file).
+# These tell us where malicious infrastructure is HOSTED + its malware family;
+# they do NOT name victims, so the dashboard reports "infrastructure by
+# country/ASN" and "indicators on Indian networks" — never "attacks on India"
+# (INV #6: no fabricated analytic claims).
+
+feeds:
+  feodo:                      # Feodo Tracker — botnet C2 IP blocklist (geo + ASN rich)
+    url: https://feodotracker.abuse.ch/downloads/ipblocklist.json
+    reliability: B
+  threatfox:                  # ThreatFox — recent IOCs (ip/domain/url/hash) + malware
+    url: https://threatfox.abuse.ch/export/json/recent/
+    reliability: B
+  urlhaus:                    # URLhaus — recent malware-distribution URLs
+    url: https://urlhaus.abuse.ch/downloads/json_recent/
+    reliability: B
+
+# India network gazetteer — ASN -> operator. An indicator whose hosting ASN is
+# here (or whose geo country is IN) is flagged india_nexus. Free-form and
+# extensible: add a line, no code change (INV #1/#2 spirit).
+india_asns:
+  9498:   Bharti Airtel
+  24560:  Bharti Airtel (broadband)
+  45609:  Bharti Airtel (mobile)
+  55836:  Reliance Jio Infocomm
+  64049:  Reliance Jio Infocomm
+  18101:  Reliance Communications
+  9829:   BSNL (National Internet Backbone)
+  17813:  MTNL
+  4755:   TATA Communications (VSNL)
+  9583:   Sify
+  17488:  Hathway Cable & Datacom
+  55410:  Vodafone Idea (Vi)
+  45271:  Idea Cellular
+  38266:  Vodafone India
+  55824:  National Knowledge Network (NKN)
+  132453: Google Cloud Mumbai (asia-south1)
+  16509:  AWS (ap-south-1 Mumbai)
+  133296: Ola / ANI Technologies
+  394814: Hostinger India
+  394695: Public Domain Registry (PDR)
+
+weights:
+  india_nexus_bonus: 2.0      # india-nexus indicators rank above global noise
+
+retrieval:
+  recent_days: 30             # default window for the Threats view
+  top_n: 15                   # rows per ranked table (countries / ASNs / malware)

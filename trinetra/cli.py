@@ -142,7 +142,7 @@ def cmd_reset(args):
     try:
         n = conn.execute("SELECT COUNT(*) c FROM articles").fetchone()["c"]
         conn.execute("DELETE FROM articles")
-        for t in ("article_vectors", "events", "judgments"):  # clear derived data (no FK on events)
+        for t in ("article_vectors", "events", "judgments", "iocs"):  # clear derived/fetched data (no FK)
             try:
                 conn.execute(f"DELETE FROM {t}")
             except sqlite3.OperationalError:
@@ -227,6 +227,49 @@ def cmd_cluster(args):
             print("[cluster] no vectors available — embedder down? events not rebuilt.")
     finally:
         conn.close()
+
+
+def cmd_ioc(args):
+    from . import ingest_ioc as iocmod
+    if not DB_PATH.exists():
+        db.init()
+    if args.file and args.feed == "all":
+        sys.exit("[ioc] --file needs a specific --feed (one file = one feed shape)")
+    src = args.file or "live abuse.ch feeds"
+    print(f"[ioc] loading {args.feed} from {src}...")
+    try:
+        if args.feed == "all":
+            reps = iocmod.ingest_all(limit=args.limit)
+        else:
+            reps = [iocmod.ingest_ioc(args.feed, file=args.file, limit=args.limit)]
+    except Exception as exc:  # noqa: BLE001
+        sys.exit(f"[ioc] failed: {exc}\n      offline? try:  "
+                 f"python trinetra.py ioc --feed feodo --file PATH  "
+                 f"(or: python trinetra.py seed-ioc)")
+    for rep in reps:
+        if rep.get("error"):
+            print(f"[ioc] {rep['feed']:<10} skipped ({rep['error']})")
+        else:
+            print(f"[ioc] {rep['feed']:<10} +{rep['added']} new, {rep['updated']} updated "
+                  f"of {rep['ingested']} ({rep['india_nexus']} on Indian networks)")
+    conn = db.connect()
+    try:
+        ov = iocmod.overview(conn)
+        print(f"[ioc] {ov['total']} indicators in window · {ov['india_nexus']} india-nexus")
+        if ov["by_country"]:
+            print("[ioc] top hosting geo: " +
+                  ", ".join(f"{r['country']}:{r['c']}" for r in ov["by_country"][:6]))
+    finally:
+        conn.close()
+
+
+def cmd_seed_ioc(args):
+    from . import ingest_ioc as iocmod
+    if not DB_PATH.exists():
+        db.init()
+    rep = iocmod.seed_ioc()
+    print(f"[seed-ioc] +{rep['seeded']} demo IOCs ({rep['india_nexus']} on Indian networks)")
+    print("[seed-ioc] try:  python trinetra.py ioc   |   open the Threats tab in `serve`")
 
 
 def cmd_ask(args):
@@ -329,6 +372,15 @@ def build_parser() -> argparse.ArgumentParser:
     pa.add_argument("--since", default=None, help="corpus window (default from config: 30d)")
     pa.add_argument("--host", default=DEFAULT_HOST)
     pa.set_defaults(func=cmd_ask)
+
+    pio = sub.add_parser("ioc", help="pull abuse.ch threat-infra feeds (Feodo/ThreatFox/URLhaus)")
+    pio.add_argument("--feed", choices=["feodo", "threatfox", "urlhaus", "all"], default="all")
+    pio.add_argument("--file", help="local feed JSON copy (offline; needs a specific --feed)")
+    pio.add_argument("--limit", type=int, help="max records this run")
+    pio.set_defaults(func=cmd_ioc)
+
+    sub.add_parser("seed-ioc", help="insert offline demo IOCs (test the Threats view)"
+                   ).set_defaults(func=cmd_seed_ioc)
 
     sub.add_parser("sources", help="list sources").set_defaults(func=cmd_sources)
     sub.add_parser("stats", help="DB stats by sector/region/cluster"
