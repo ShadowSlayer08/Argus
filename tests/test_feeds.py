@@ -31,6 +31,7 @@ def test_feeds_added_wire_and_aggregator_coverage():
     assert "wire" in clusters                                # Reuters/Bloomberg/AP via GN
     assert "in-aggregator" in clusters                       # India topic queries
     assert "in-right" in clusters and "in-left" in clusters  # bias-spread balance
+    assert "gov-india" in clusters                           # RBI / official India
 
 
 def test_feeds_have_independent_media_clusters():

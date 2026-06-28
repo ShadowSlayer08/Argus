@@ -54,6 +54,14 @@ sources:
   - {name: India-Pakistan (GN),  feed: "https://news.google.com/rss/search?q=India+Pakistan+when:7d&hl=en-IN&gl=IN&ceid=IN:en",      country: IN, cluster: in-aggregator, reliability: C}
   - {name: CERT-In watch (GN),   feed: "https://news.google.com/rss/search?q=CERT-In+OR+Indian+cyberattack+when:7d&hl=en-IN&gl=IN&ceid=IN:en", country: IN, cluster: in-aggregator, reliability: C}
 
+  # India strategic think tanks + official (high-authority; RSS fetch-verified)
+  - {name: Gateway House,     feed: "https://www.gatewayhouse.in/feed/",                           country: IN, cluster: in-thinktank,  reliability: B}
+  - {name: Takshashila,       feed: "https://takshashiladispatch.substack.com/feed",               country: IN, cluster: in-thinktank,  reliability: B}
+  - {name: Carnegie India,    feed: "https://carnegieindia.substack.com/feed",                     country: IN, cluster: in-thinktank,  reliability: B}  # (VERIFY: empty at add time)
+  - {name: RBI Press,         feed: "https://rbi.org.in/pressreleases_rss.xml",                    country: IN, cluster: gov-india,     reliability: A}
+  # India GOV/CERT with NO public RSS (need a scraper — backlog #5): PIB, MEA,
+  # MoD, DRDO, NCIIPC, CERT-In, SEBI — all 403 / HTML-only (verified 2026-06).
+
   # ===================== INDEPENDENT / NON-MAINSTREAM MEDIA ==================
   # Adversarial-to-power / investigative / fact-check outlets. Distinct clusters
   # so coverage-spread sees them as their own bias bloc (not lumped with mainstream).
@@ -84,6 +92,11 @@ sources:
   - {name: Foreign Policy,    feed: "https://foreignpolicy.com/feed/",                            country: US, cluster: intl-strategic, reliability: B}
   - {name: War on the Rocks,  feed: "https://warontherocks.com/feed/",                            country: US, cluster: intl-strategic, reliability: B}
   - {name: Lowy Interpreter,  feed: "https://www.lowyinstitute.org/the-interpreter/rss.xml",      country: AU, cluster: intl-strategic, reliability: B}  # (VERIFY)
+  - {name: Long War Journal,  feed: "http://feeds.feedburner.com/LongWarJournal",                 country: US, cluster: intl-strategic, reliability: B}
+  - {name: MERICS (China),    feed: "https://merics.org/en/rss",                                  country: DE, cluster: intl-strategic, reliability: B}
+  - {name: Atlantic Council,  feed: "https://www.atlanticcouncil.org/rss/",                       country: US, cluster: intl-strategic, reliability: B}
+  - {name: CSIS,              feed: "https://feeds.feedburner.com/csis-podcast",                  country: US, cluster: intl-strategic, reliability: B}
+  - {name: Foreign Affairs,   feed: "https://www.foreignaffairs.com/rss.xml",                     country: US, cluster: intl-strategic, reliability: B}
   - {name: Bellingcat,        feed: "https://www.bellingcat.com/feed/",                           country: INTL, cluster: osint,       reliability: B}
   # More tier-1 with native RSS (centre/west breadth)
   - {name: CNN World,         feed: "http://rss.cnn.com/rss/edition_world.rss",                   country: US, cluster: intl-western,  reliability: B}
@@ -130,6 +143,11 @@ sources:
   - {name: Google Project Zero, feed: "https://googleprojectzero.blogspot.com/feeds/posts/default", country: US, cluster: cti-vendor, reliability: A}
   - {name: Zero Day Initiative, feed: "https://www.thezdi.com/blog?format=rss",                   country: US, cluster: cti-vendor,    reliability: B}
   - {name: ESET WeLiveSecurity, feed: "https://www.welivesecurity.com/en/rss/feed/",              country: SK, cluster: cti-vendor,    reliability: B}  # (VERIFY)
+  - {name: Volexity,          feed: "https://www.volexity.com/blog/tag/malware/feed/",            country: US, cluster: cti-vendor,    reliability: A}
+  - {name: SentinelOne Labs,  feed: "https://www.sentinelone.com/labs/feed/",                     country: US, cluster: cti-vendor,    reliability: A}
+  - {name: Sophos X-Ops,      feed: "https://www.sophos.com/blog/en-us/feed/",                    country: UK, cluster: cti-vendor,    reliability: A}
+  - {name: Red Canary,        feed: "https://redcanary.com/blog/feed/",                           country: US, cluster: cti-vendor,    reliability: B}
+  - {name: Huntress,          feed: "https://www.huntress.com/blog/rss.xml",                      country: US, cluster: cti-vendor,    reliability: B}
 
   # ===================== CYBER — GOVERNMENT / CERT ===========================
   # NOTE: CISA killed all RSS (May 2025). KEV comes via `trinetra kev` (JSON).
