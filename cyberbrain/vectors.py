@@ -53,17 +53,20 @@ class VectorStore:
     """
 
     def __init__(self, conn: sqlite3.Connection, table: str = "vectors"):
+        # isidentifier() blocks injection (no whitespace/quote/semicolon can pass);
+        # quoting the name in SQL additionally lets a reserved word ("order") work.
         if not table.isidentifier():
             raise ValueError(f"unsafe table name {table!r}")
         self.conn = conn
         self.table = table
+        self._q = f'"{table}"'
         conn.execute(
-            f"CREATE TABLE IF NOT EXISTS {table} "
+            f"CREATE TABLE IF NOT EXISTS {self._q} "
             f"(id TEXT PRIMARY KEY, vector TEXT NOT NULL)")
 
     def add(self, id, vec: list[float]) -> None:
         self.conn.execute(
-            f"INSERT INTO {self.table}(id, vector) VALUES(?, ?) "
+            f"INSERT INTO {self._q}(id, vector) VALUES(?, ?) "
             f"ON CONFLICT(id) DO UPDATE SET vector=excluded.vector",
             (str(id), json.dumps(list(vec))))
 
@@ -73,7 +76,7 @@ class VectorStore:
         if qu is None:
             return []
         out = []
-        for rid, rvec in self.conn.execute(f"SELECT id, vector FROM {self.table}"):
+        for rid, rvec in self.conn.execute(f"SELECT id, vector FROM {self._q}"):
             u = unit(json.loads(rvec))
             if u is None or len(u) != len(qu):
                 continue

@@ -71,6 +71,14 @@ def test_store_rejects_unsafe_table_name():
         VectorStore(sqlite3.connect(":memory:"), table="vectors; DROP TABLE x")
 
 
+def test_store_accepts_sql_reserved_word_table_name():
+    # "order" is a valid identifier but a SQL keyword — quoting lets it work
+    # instead of throwing a cryptic OperationalError.
+    s = VectorStore(sqlite3.connect(":memory:"), table="order")
+    s.add("a", [1, 0, 0])
+    assert [h[0] for h in s.query([1, 0, 0], min_sim=0.5)] == ["a"]
+
+
 # --- grounded answer primitive ----------------------------------------------
 
 def test_answer_builds_grounded_cited_prompt():
