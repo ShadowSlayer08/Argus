@@ -101,6 +101,21 @@ def cmd_brief(args):
 
 
 def cmd_sources(args):
+    if getattr(args, "check", False):
+        from .ingest import check_feeds
+        print("[sources] pinging every feed (needs internet; dead/blocked feeds shown)...")
+        rows = check_feeds()
+        alive = [r for r in rows if r["ok"]]
+        dead = [r for r in rows if not r["ok"]]
+        for r in dead:
+            print(f"  [DEAD] {r['cluster']:<16} {r['name']:<24} {r['error']}")
+        for r in alive:
+            print(f"  [ok]   {r['cluster']:<16} {r['name']:<24} {r['entries']} entries")
+        print(f"[sources] {len(alive)} alive · {len(dead)} dead/unreachable of {len(rows)} feeds")
+        if dead and not alive:
+            print("[sources] ALL feeds unreachable — likely no internet in this env, "
+                  "or run `python trinetra.py init` to sync feeds.yaml first.")
+        return
     conn = _need_db()
     try:
         rows = conn.execute(
@@ -382,7 +397,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("seed-ioc", help="insert offline demo IOCs (test the Threats view)"
                    ).set_defaults(func=cmd_seed_ioc)
 
-    sub.add_parser("sources", help="list sources").set_defaults(func=cmd_sources)
+    psrc = sub.add_parser("sources", help="list sources (or --check to ping feeds for liveness)")
+    psrc.add_argument("--check", action="store_true", help="ping every feed; show dead/unreachable ones")
+    psrc.set_defaults(func=cmd_sources)
     sub.add_parser("stats", help="DB stats by sector/region/cluster"
                    ).set_defaults(func=cmd_stats)
     sub.add_parser("reset", help="wipe articles, keep sources/config"

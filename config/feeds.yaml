@@ -35,6 +35,24 @@ sources:
   - {name: Economic Times,    feed: "https://economictimes.indiatimes.com/rssfeedstopstories.cms", country: IN, cluster: in-economy,   reliability: B}
   # India strategic / think tank
   - {name: ORF,               feed: "https://www.orfonline.org/feed",                             country: IN, cluster: in-thinktank,  reliability: B}
+  # India mainstream — breadth across the spectrum (centre)
+  - {name: Times of India,    feed: "https://timesofindia.indiatimes.com/rssfeedstopstories.cms", country: IN, cluster: in-mainstream, reliability: C}
+  - {name: India Today,       feed: "https://www.indiatoday.in/rss/1206578",                      country: IN, cluster: in-mainstream, reliability: C}
+  - {name: News18,            feed: "https://www.news18.com/commonfeeds/v1/eng/rss/india.xml",    country: IN, cluster: in-mainstream, reliability: C}
+  - {name: Firstpost,         feed: "https://www.firstpost.com/rss/india.xml",                    country: IN, cluster: in-mainstream, reliability: C}  # (VERIFY)
+  - {name: Deccan Herald,     feed: "https://www.deccanherald.com/rss/national.rss",              country: IN, cluster: in-mainstream, reliability: B}  # (VERIFY)
+  - {name: The Tribune,       feed: "https://www.tribuneindia.com/rss/feed?catId=1",              country: IN, cluster: in-mainstream, reliability: B}  # (VERIFY)
+  # India — left / right (bias-spread balance; narrative tracking)
+  - {name: Frontline,         feed: "https://frontline.thehindu.com/feeder/default.rss",          country: IN, cluster: in-left,       reliability: B}  # (VERIFY)
+  - {name: OpIndia,           feed: "https://www.opindia.com/feed/",                              country: IN, cluster: in-right,      reliability: D}
+  - {name: Organiser,         feed: "https://organiser.org/feed",                                 country: IN, cluster: in-right,      reliability: D}  # (VERIFY)
+  # India — topic aggregators via Google News RSS (fills India-specific gaps,
+  # surfaces wire copy the outlets above don't carry). hl/gl/ceid = India-localised.
+  - {name: India Security (GN),  feed: "https://news.google.com/rss/search?q=India+cyber+security+when:7d&hl=en-IN&gl=IN&ceid=IN:en", country: IN, cluster: in-aggregator, reliability: C}
+  - {name: India Defence (GN),   feed: "https://news.google.com/rss/search?q=India+defence+military+when:7d&hl=en-IN&gl=IN&ceid=IN:en", country: IN, cluster: in-aggregator, reliability: C}
+  - {name: India-China (GN),     feed: "https://news.google.com/rss/search?q=India+China+border+when:7d&hl=en-IN&gl=IN&ceid=IN:en",  country: IN, cluster: in-aggregator, reliability: C}
+  - {name: India-Pakistan (GN),  feed: "https://news.google.com/rss/search?q=India+Pakistan+when:7d&hl=en-IN&gl=IN&ceid=IN:en",      country: IN, cluster: in-aggregator, reliability: C}
+  - {name: CERT-In watch (GN),   feed: "https://news.google.com/rss/search?q=CERT-In+OR+Indian+cyberattack+when:7d&hl=en-IN&gl=IN&ceid=IN:en", country: IN, cluster: in-aggregator, reliability: C}
 
   # ===================== GLOBAL — TIER-1 NEWS / STRATEGIC ====================
   - {name: BBC World,         feed: "https://feeds.bbci.co.uk/news/world/rss.xml",                country: UK, cluster: intl-western,  reliability: B}
@@ -49,6 +67,21 @@ sources:
   - {name: War on the Rocks,  feed: "https://warontherocks.com/feed/",                            country: US, cluster: intl-strategic, reliability: B}
   - {name: Lowy Interpreter,  feed: "https://www.lowyinstitute.org/the-interpreter/rss.xml",      country: AU, cluster: intl-strategic, reliability: B}  # (VERIFY)
   - {name: Bellingcat,        feed: "https://www.bellingcat.com/feed/",                           country: INTL, cluster: osint,       reliability: B}
+  # More tier-1 with native RSS (centre/west breadth)
+  - {name: CNN World,         feed: "http://rss.cnn.com/rss/edition_world.rss",                   country: US, cluster: intl-western,  reliability: B}
+  - {name: Sky News World,    feed: "https://feeds.skynews.com/feeds/rss/world.xml",              country: UK, cluster: intl-western,  reliability: B}
+  - {name: The Independent,   feed: "https://www.independent.co.uk/news/world/rss",               country: UK, cluster: intl-western,  reliability: B}  # (VERIFY)
+  - {name: Nikkei Asia,       feed: "https://asia.nikkei.com/rss/feed/nar",                       country: JP, cluster: intl-asia,     reliability: B}  # (VERIFY)
+  - {name: Times of Israel,   feed: "https://www.timesofisrael.com/feed/",                        country: IL, cluster: intl-western,  reliability: B}
+  - {name: The Conversation,  feed: "https://theconversation.com/global/articles.atom",           country: INTL, cluster: intl-academic, reliability: B}
+
+  # ===================== GLOBAL WIRES (via Google News RSS) ==================
+  # Reuters / Bloomberg / AP / AFP killed public RSS; surface their India copy
+  # through Google News search RSS (the documented workaround). cluster: wire.
+  - {name: Reuters India (GN),feed: "https://news.google.com/rss/search?q=site:reuters.com+India+when:7d&hl=en-IN&gl=IN&ceid=IN:en", country: INTL, cluster: wire, reliability: B}
+  - {name: Bloomberg IN (GN), feed: "https://news.google.com/rss/search?q=site:bloomberg.com+India+when:7d&hl=en-IN&gl=IN&ceid=IN:en", country: US, cluster: wire, reliability: B}
+  - {name: AP India (GN),     feed: "https://news.google.com/rss/search?q=site:apnews.com+India+when:7d&hl=en-IN&gl=IN&ceid=IN:en", country: US, cluster: wire, reliability: B}
+  - {name: AFP India (GN),    feed: "https://news.google.com/rss/search?q=AFP+India+when:7d&hl=en-IN&gl=IN&ceid=IN:en", country: FR, cluster: wire, reliability: C}
 
   # ===================== ADVERSARY / REGIONAL STATE MEDIA ====================
   # Narrative tracking, not endorsement. May be geo-blocked from India.

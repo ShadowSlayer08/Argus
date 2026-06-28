@@ -55,6 +55,36 @@ def ingest_source(conn: sqlite3.Connection, src: sqlite3.Row, limit: int | None)
     return added
 
 
+def check_feeds(conn: sqlite3.Connection | None = None) -> list[dict]:
+    """Ping every feed (fail-soft) and report alive/dead + entry counts.
+
+    The 'why am I not getting news' diagnostic: surfaces rotted/blocked feeds so
+    they can be pruned from feeds.yaml. Network-bound — needs internet; in a
+    firewalled env every feed reads as unreachable (that is itself the answer).
+    """
+    own = conn is None
+    conn = conn or connect()
+    try:
+        sources = conn.execute(
+            "SELECT * FROM sources WHERE feed IS NOT NULL AND feed != '' ORDER BY cluster, name"
+        ).fetchall()
+        out = []
+        for src in sources:
+            try:
+                parsed = feedparser.parse(src["feed"])
+                n = len(parsed.entries)
+                ok = n > 0
+                err = "" if ok else str(parsed.get("bozo_exception", "no entries"))[:70]
+            except Exception as exc:  # noqa: BLE001 - a check must never crash
+                n, ok, err = 0, False, str(exc)[:70]
+            out.append({"name": src["name"], "cluster": src["cluster"],
+                        "ok": ok, "entries": n, "error": err})
+        return out
+    finally:
+        if own:
+            conn.close()
+
+
 def ingest(limit: int | None = None, do_enrich: bool = True) -> dict:
     """Pull every source that has a feed URL. Returns a small report dict."""
     conn = connect()
