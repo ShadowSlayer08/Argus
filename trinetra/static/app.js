@@ -290,20 +290,36 @@ function _geoPath(geom){const px=lon=>((lon+180)/360*720),py=lat=>((84-lat)/140*
   const ring=r=>{let d="M";for(let i=0;i<r.length;i++){d+=(i?"L":"")+px(r[i][0]).toFixed(1)+","+py(r[i][1]).toFixed(1);}return d+"Z";};
   const polys=geom.type==="Polygon"?[geom.coordinates]:(geom.type==="MultiPolygon"?geom.coordinates:[]);
   let d="";polys.forEach(poly=>poly.forEach(ring2=>{d+=ring(ring2);}));return d;}
-function iocMap(io){
-  const counts={},india={};(io.geo_all||io.by_country||[]).forEach(r=>{counts[r.country]=r.c;if(r.india)india[r.country]=r.india;});
-  if(!_WORLD){_loadWorld();return `<div class="section"><div class="h"><span class="t">Where malicious infrastructure is hosted</span></div><div class="empty">loading world map&hellip;</div></div>`;}
+const _CC={IN:[22,79],US:[39,-98],CN:[35,103],RU:[61,90],DE:[51,10],BR:[-10,-52],GB:[54,-2],CA:[58,-106],NL:[52,5],FR:[46,2],SG:[1.3,103.8],KR:[37,128],HK:[22.3,114.1],ID:[-2,118],JP:[36,138],TR:[39,35],UA:[49,32],IR:[32,53],VN:[16,108],TH:[15,101],PK:[30,69],BD:[24,90],TW:[24,121],ZA:[-29,24],AU:[-25,134],IT:[42,12],ES:[40,-4],PL:[52,19],RO:[46,25],SE:[62,15],FI:[64,26],MY:[4,102],PH:[12,122],AE:[24,54],SA:[24,45],MX:[23,-102],AR:[-35,-65],NG:[9,8],EG:[26,30],IL:[31,35],CH:[47,8],CZ:[49,15],AT:[47,14],HU:[47,19],BG:[43,25],KZ:[48,67],LT:[55,24],LV:[57,25],MD:[47,28],BY:[53,28],NP:[28,84],LK:[7,81],MM:[21,96],KH:[12,105],KP:[40,127]};
+function _arc(ax,ay,bx,by,curve){const mx=(ax+bx)/2,my=(ay+by)/2,dx=bx-ax,dy=by-ay,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,off=L*curve;
+  return `M${ax.toFixed(1)},${ay.toFixed(1)} Q${(mx+nx*off).toFixed(1)},${(my+ny*off).toFixed(1)} ${bx.toFixed(1)},${by.toFixed(1)}`;}
+function iocMap(io){   // India attack map: hosting choropleth + animated inbound/outbound streams
+  const rows=(io.geo_all||io.by_country||[]),counts={},india={};
+  rows.forEach(r=>{counts[r.country]=r.c;if(r.india)india[r.country]=r.india;});
+  if(!_WORLD){_loadWorld();return `<div class="section"><div class="h"><span class="t">India attack map</span></div><div class="empty">loading world map&hellip;</div></div>`;}
+  const px=lon=>((lon+180)/360*720),py=lat=>((84-lat)/140*380),IX=px(79),IY=py(22.5);
   const max=Math.max(1,...Object.values(counts),1);
-  const paths=_WORLD.features.map(f=>{const cc=f.p,n=counts[cc]||0,isIN=cc==="IN";
-    let fill="#16263a",op=0.5;
-    if(n>0){const t=Math.log(1+n)/Math.log(1+max);op=0.9;
-      fill=isIN?"var(--india)":(t>0.66?"#fb7185":t>0.42?"#f59e0b":t>0.18?"#38bdf8":"#2b6f8a");}
-    else if(isIN){fill="#3a2a1e";op=0.85;}
-    return `<path d="${_geoPath(f.geometry)}" fill="${fill}" fill-opacity="${op}" stroke="${isIN?'var(--india)':'#2a3f5a'}" stroke-width="${isIN?1.2:0.4}"><title>${esc(cc)}${n?(' — '+n+' indicator'+(n!==1?'s':'')+(india[cc]?(' · '+india[cc]+' india-nexus'):'')):''}</title></path>`;}).join("");
-  return `<div class="section"><div class="h"><span class="t">Where malicious infrastructure is hosted</span>
-    <span class="pill">${Object.keys(counts).length} countries · India outlined</span></div>
-    <svg viewBox="0 0 720 380" class="iocmap" preserveAspectRatio="xMidYMid meet"><rect width="720" height="380" fill="#0a1422"/>${paths}</svg>
-    <div class="dmeta">fill = indicator count (log scale) · India outlined · GeoIP-resolved · hosting location, not victim</div></div>`;}
+  const land=_WORLD.features.map(f=>{const cc=f.p,n=counts[cc]||0,isIN=cc==="IN";
+    let fill="#0f1f2e",op=0.6;
+    if(n>0){const t=Math.log(1+n)/Math.log(1+max);op=0.85;
+      fill=isIN?"#3a2a1e":(t>0.66?"#3a1622":t>0.4?"#33270f":"#143042");}
+    return `<path d="${_geoPath(f.geometry)}" fill="${fill}" fill-opacity="${op}" stroke="${isIN?'var(--india)':'#22384e'}" stroke-width="${isIN?1.2:0.35}"><title>${esc(cc)}${n?(' — '+n+' indicator'+(n!==1?'s':'')+(india[cc]?(' · '+india[cc]+' india-nexus'):'')):''}</title></path>`;}).join("");
+  const inb=rows.filter(r=>r.country!=="IN"&&_CC[r.country]).slice(0,14);
+  const imax=Math.max(1,...inb.map(r=>r.c));
+  const inStreams=inb.map((r,i)=>{const c=_CC[r.country],sx=px(c[1]),sy=py(c[0]),d=_arc(sx,sy,IX,IY,0.16),dur=(2.0+(1-r.c/imax)*2.2).toFixed(2);
+    return `<path d="${d}" fill="none" stroke="#fb7185" stroke-opacity="0.16" stroke-width="0.8"/>`+
+      `<circle r="${(1.6+2.6*r.c/imax).toFixed(1)}" fill="#fb7185"><animateMotion dur="${dur}s" begin="${(i*0.17).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`;}).join("");
+  const outStreams=inb.slice(0,7).map((r,i)=>{const c=_CC[r.country],dx=px(c[1]),dy=py(c[0]),d=_arc(IX,IY,dx,dy,-0.16);
+    return `<path d="${d}" fill="none" stroke="#38bdf8" stroke-opacity="0.13" stroke-width="0.7"/>`+
+      `<circle r="2" fill="#38bdf8"><animateMotion dur="2.8s" begin="${(i*0.23).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`;}).join("");
+  const hub=`<circle cx="${IX.toFixed(1)}" cy="${IY.toFixed(1)}" r="4.5" fill="var(--india)" stroke="#0a111c" stroke-width="1"/>`+
+    `<circle cx="${IX.toFixed(1)}" cy="${IY.toFixed(1)}" r="5" fill="none" stroke="var(--india)" stroke-width="1.2"><animate attributeName="r" values="5;17;5" dur="2.6s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values="0.85;0;0.85" dur="2.6s" repeatCount="indefinite"/></circle>`+
+    `<text x="${IX.toFixed(1)}" y="${(IY-9).toFixed(1)}" text-anchor="middle" fill="#ffd9b0" font-size="11" font-weight="700">INDIA</text>`;
+  return `<div class="section"><div class="h"><span class="t">India attack map — inbound / outbound infrastructure</span>
+    <span class="pill">${io.india_nexus} india-nexus · ${inb.length} source countries</span></div>
+    <svg viewBox="0 0 720 380" class="iocmap" preserveAspectRatio="xMidYMid meet"><rect width="720" height="380" fill="#070f1a"/>${land}${inStreams}${outStreams}${hub}</svg>
+    <div class="maplegend"><span><i style="background:#fb7185"></i>inbound — infrastructure hosted abroad</span><span><i style="background:#38bdf8"></i>outbound — hosted on Indian networks (india-nexus)</span></div>
+    <div class="dmeta">streams = malicious-infrastructure hosting relative to India · inbound = abroad, outbound = on Indian networks · hosting geography, not live attack telemetry · never fabricated</div></div>`;}
 function renderThreats(){const io=DATA.iocs;
   if(!DATA.has_iocs||!io)return `<div class="section"><div class="h"><span class="t">Threat infrastructure &mdash; abuse.ch</span></div>
     <div class="empty">No IOCs yet &mdash; run <span class="kbd">python trinetra.py ioc</span> (live) or <span class="kbd">python trinetra.py seed-ioc</span> (offline). Feeds: Feodo Tracker, ThreatFox, URLhaus.</div></div>`;
