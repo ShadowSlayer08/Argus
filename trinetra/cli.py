@@ -168,11 +168,91 @@ def cmd_reset(args):
         conn.close()
 
 
+def _safe_count(conn, sql: str) -> int:
+    try:
+        return conn.execute(sql).fetchone()[0]
+    except sqlite3.OperationalError:
+        return 0                                            # table not created yet
+
+
+def _refresh(full: bool = False, fast: bool = False):
+    """Pull fresh data (news + KEV + IOC + GeoIP); with full, run the LLM layers too."""
+    from .ingest import ingest
+    print("[refresh] pulling news feeds...")
+    rep = ingest()
+    print(f"[refresh] +{rep['added']} articles · {rep['sources_ok']} feeds ok · {len(rep['sources_dead'])} dead")
+    try:
+        from .ingest_json import kev
+        kr = kev()
+        print(f"[refresh] CISA KEV +{kr['added']}")
+    except Exception as exc:  # noqa: BLE001
+        print(f"[refresh] KEV skipped: {exc}")
+    try:
+        from . import ingest_ioc, geoip
+        for feed in ("feodo", "threatfox", "urlhaus", "sslbl"):
+            try:
+                ingest_ioc.ingest_ioc(feed, limit=(None if feed in ("feodo", "sslbl") else 800))
+            except Exception as exc:  # noqa: BLE001
+                print(f"[refresh] ioc {feed} skipped: {exc}")
+        if geoip.load() is not None:
+            conn = db.connect()
+            try:
+                g = geoip.backfill(conn)
+                print(f"[refresh] geoip +{g.get('geolocated', 0)} geolocated · {g.get('india_nexus', 0)} india-nexus")
+            finally:
+                conn.close()
+    except Exception as exc:  # noqa: BLE001
+        print(f"[refresh] IOC skipped: {exc}")
+    if full:
+        conn = db.connect()
+        try:
+            from . import enrich_llm, cluster
+            if enrich_llm.available() is None:
+                print("[refresh] Ollama not reachable — skipping LLM layers")
+            else:
+                print(f"[refresh] LLM summaries{' (fast subset)' if fast else ''}...")
+                enrich_llm.enrich_llm(conn, limit=(80 if fast else None))
+                print("[refresh] clustering events...")
+                cluster.cluster(conn, limit=(1200 if fast else None))
+                print("[refresh] estimative judgments...")
+                enrich_llm.judge(conn)
+        finally:
+            conn.close()
+
+
+def _serve_banner():
+    conn = db.connect()
+    try:
+        arts = _safe_count(conn, "SELECT COUNT(*) FROM articles")
+        ev = _safe_count(conn, "SELECT COUNT(*) FROM events")
+        iocs = _safe_count(conn, "SELECT COUNT(*) FROM iocs")
+        inx = _safe_count(conn, "SELECT COUNT(*) FROM iocs WHERE india_nexus=1")
+        jud = _safe_count(conn, "SELECT COUNT(DISTINCT indicator_id) FROM judgments")
+    finally:
+        conn.close()
+    print("  +---- TRINETRA -------------------------------------")
+    print(f"  | {arts} articles | {ev} events | {iocs} IOCs (india {inx}) | {jud} judgments")
+    print("  +---------------------------------------------------")
+
+
 def cmd_serve(args):
     if not DB_PATH.exists():
-        sys.exit("No DB yet. Run:  python trinetra.py init && python trinetra.py seed-demo")
+        print("[serve] no DB yet — initializing schema + sources...")
+        db.init()
+    if args.full or args.refresh:
+        _refresh(full=args.full, fast=args.fast)
+    conn = db.connect()
+    try:
+        n = conn.execute("SELECT COUNT(*) c FROM articles").fetchone()["c"]
+    finally:
+        conn.close()
+    if n == 0:                                              # never serve an empty dashboard
+        print("[serve] 0 articles in the DB — pulling news now (one-time)...")
+        from .ingest import ingest
+        ingest()
+    _serve_banner()
     from . import web
-    web.serve(port=args.port, since=args.since, open_browser=not args.no_open)
+    web.serve(port=args.port, since=args.since, open_browser=not args.no_open, auto_min=args.auto)
 
 
 def cmd_enrich_llm(args):
@@ -380,10 +460,15 @@ def build_parser() -> argparse.ArgumentParser:
     pb.add_argument("--top", type=int, default=None, help="max items")
     pb.set_defaults(func=cmd_brief)
 
-    ps = sub.add_parser("serve", help="launch the local web dashboard (GUI)")
+    ps = sub.add_parser("serve", help="launch the local web dashboard (GUI) — bootstraps data, can refresh + auto-update")
     ps.add_argument("--port", type=int, default=8787)
     ps.add_argument("--since", default="7d", help="default window for the dashboard")
     ps.add_argument("--no-open", action="store_true", help="don't auto-open the browser")
+    ps.add_argument("--refresh", action="store_true", help="pull fresh news + KEV + IOC (+ GeoIP) before serving")
+    ps.add_argument("--full", action="store_true", help="full pipeline first: refresh + LLM summaries / events / judgments")
+    ps.add_argument("--fast", action="store_true", help="with --full, use limits (skip the slow full 27B pass)")
+    ps.add_argument("--auto", type=int, default=0, metavar="MIN",
+                    help="auto-refresh news+IOC every MIN minutes while serving (0=off)")
     ps.set_defaults(func=cmd_serve)
 
     from .enrich_llm import DEFAULT_HOST, DEFAULT_MODEL

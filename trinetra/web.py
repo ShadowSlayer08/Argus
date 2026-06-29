@@ -269,12 +269,42 @@ def _health() -> dict:
     return {"ok": True, "ollama": ollama, "model": model, "server_ts": now_ts()}
 
 
-def serve(port: int = DEFAULT_PORT, since: str = "7d", open_browser: bool = True):
+def _auto_refresh_loop(minutes: int):
+    """Background data refresh while serving — news + a light IOC pull + GeoIP.
+    Fail-soft: any error is logged, the loop keeps going (the dashboard re-polls)."""
+    import time
+    while True:
+        time.sleep(max(1, minutes) * 60)
+        try:
+            from .ingest import ingest
+            from . import ingest_ioc, geoip
+            rep = ingest()
+            try:
+                ingest_ioc.ingest_ioc("feodo")
+                if geoip.load() is not None:
+                    c = connect()
+                    try:
+                        geoip.backfill(c)
+                    finally:
+                        c.close()
+            except Exception:  # noqa: BLE001 - IOC refresh is best-effort
+                pass
+            stamp = datetime.now(timezone.utc).strftime("%H:%M:%S")
+            print(f"  [auto] +{rep.get('added', 0)} articles @ {stamp} UTC")
+        except Exception as exc:  # noqa: BLE001 - a refresh failure must not stop serving
+            print(f"  [auto] refresh error: {exc}")
+
+
+def serve(port: int = DEFAULT_PORT, since: str = "7d", open_browser: bool = True,
+          auto_min: int = 0):
     httpd = ThreadingHTTPServer((HOST, port), _Handler)
     httpd.since = since
     url = f"http://{HOST}:{port}"
     print(f"[serve] TRINETRA dashboard -> {url}  (Ctrl-C to stop)")
     print(f"[serve] local only, bound to {HOST} — nothing leaves the box")
+    if auto_min and auto_min > 0:
+        threading.Thread(target=_auto_refresh_loop, args=(auto_min,), daemon=True).start()
+        print(f"[serve] auto-refresh ON — pulling fresh data every {auto_min} min")
     if open_browser:
         threading.Timer(0.6, lambda: webbrowser.open(url)).start()
     try:
