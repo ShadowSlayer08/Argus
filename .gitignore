@@ -13,6 +13,8 @@ trinetra.db
 *.db-journal
 .overseer-cache/
 .trinetra-cache/
+# downloaded GeoIP DB (regenerate: trinetra.py geoip --fetch)
+data/
 
 # Tooling output
 graphify-out/

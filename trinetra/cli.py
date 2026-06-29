@@ -276,6 +276,20 @@ def cmd_ioc(args):
                   ", ".join(f"{r['country']}:{r['c']}" for r in ov["by_country"][:6]))
     finally:
         conn.close()
+    # auto-geolocate fresh IP indicators if the GeoIP DB is present (fail-soft, opt-in by presence)
+    try:
+        from . import geoip
+        if geoip.load() is not None:
+            conn2 = db.connect()
+            try:
+                rep = geoip.backfill(conn2)
+                if not rep.get("error") and rep.get("geolocated"):
+                    print(f"[ioc] geoip: +{rep['geolocated']} geolocated · "
+                          f"+{rep['india_nexus']} india-nexus")
+            finally:
+                conn2.close()
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def cmd_seed_ioc(args):
@@ -285,6 +299,31 @@ def cmd_seed_ioc(args):
     rep = iocmod.seed_ioc()
     print(f"[seed-ioc] +{rep['seeded']} demo IOCs ({rep['india_nexus']} on Indian networks)")
     print("[seed-ioc] try:  python trinetra.py ioc   |   open the Threats tab in `serve`")
+
+
+def cmd_geoip(args):
+    from . import geoip
+    if args.fetch:
+        print("[geoip] downloading country DB (one-time, a few MB)...")
+        try:
+            dest = geoip.fetch()
+        except Exception as exc:  # noqa: BLE001
+            sys.exit(f"[geoip] fetch failed: {exc}")
+        print(f"[geoip] saved -> {dest}")
+    if not DB_PATH.exists():
+        if args.fetch:
+            return
+        sys.exit("No DB yet. Run init + ioc first.")
+    conn = db.connect()
+    try:
+        print("[geoip] geolocating IP indicators (offline)...")
+        rep = geoip.backfill(conn)
+        if rep.get("error"):
+            sys.exit(f"[geoip] {rep['error']}")
+        print(f"[geoip] geolocated {rep['geolocated']} of {rep['candidates']} IPs "
+              f"| +{rep['india_nexus']} now india-nexus")
+    finally:
+        conn.close()
 
 
 def cmd_ask(args):
@@ -401,6 +440,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     sub.add_parser("seed-ioc", help="insert offline demo IOCs (test the Threats view)"
                    ).set_defaults(func=cmd_seed_ioc)
+
+    pg = sub.add_parser("geoip", help="offline-geolocate IP IOCs -> country (fills the map + india-nexus)")
+    pg.add_argument("--fetch", action="store_true", help="download the free country DB first (one-time)")
+    pg.set_defaults(func=cmd_geoip)
 
     psrc = sub.add_parser("sources", help="list sources (or --check to ping feeds for liveness)")
     psrc.add_argument("--check", action="store_true", help="ping every feed; show dead/unreachable ones")
