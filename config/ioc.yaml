@@ -36,6 +36,16 @@ feeds:
     reliability: C
     format: text
     ioc_type: ip
+  et_compromised:             # Emerging Threats (Proofpoint) — compromised / attacker IPs
+    url: https://rules.emergingthreats.net/blockrules/compromised-ips.txt
+    reliability: B
+    format: text
+    ioc_type: ip
+  botvrij_ip:                 # Botvrij.eu — malicious destination IPs
+    url: https://www.botvrij.eu/data/ioclist.ip-dst.raw
+    reliability: C
+    format: text
+    ioc_type: ip
 
 # India network gazetteer — ASN -> operator. An indicator whose hosting ASN is
 # here (or whose geo country is IN) is flagged india_nexus. Free-form and
