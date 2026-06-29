@@ -434,10 +434,15 @@ def overview(conn: sqlite3.Connection, *, since: str | None = None,
         f"SELECT source, COUNT(*) c, MAX(fetched_ts) fetched, MAX(reliability) reliability "
         f"FROM iocs {where} GROUP BY source ORDER BY c DESC")
 
+    geo_all = rows(
+        f"SELECT country, COUNT(*) c, SUM(india_nexus) india FROM iocs {where}"
+        f"{' AND' if where else 'WHERE'} country IS NOT NULL "
+        f"GROUP BY country ORDER BY c DESC")               # uncapped — feeds the world map
+
     return {
         "since": since, "total": total, "india_nexus": india,
-        "by_country": by_country, "by_asn": by_asn, "by_malware": by_malware,
-        "by_type": by_type, "sources": by_source,
+        "by_country": by_country, "geo_all": geo_all, "by_asn": by_asn,
+        "by_malware": by_malware, "by_type": by_type, "sources": by_source,
         "india": india_iocs(conn, since=since, limit=top_n * 2),
         "generated_ts": now_ts(),
     }
