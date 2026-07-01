@@ -8,10 +8,32 @@ LIKELY that…") is the LLM layer's job, not this module's.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 
 from .config import load_indicators, now_ts, parse_since
 from .enrich import match_term
+
+_TITLE_NORM = re.compile(r"[^a-z0-9]+")
+
+
+def dedupe_by_title(rows):
+    """Drop repeat headlines (same normalized title), keeping the FIRST occurrence.
+
+    Callers pass priority-ordered rows, so the kept copy is the highest-priority /
+    best-graded instance. Cross-feed declutter — 110 feeds (wires + aggregators +
+    mainstream) republish the same headline. Event clustering handles *near*-dupes;
+    this handles verbatim ones cheaply, at request time.
+    """
+    seen, out = set(), []
+    for r in rows:
+        key = _TITLE_NORM.sub(" ", (r["title"] or "").lower()).strip()
+        if key and key in seen:
+            continue
+        if key:
+            seen.add(key)
+        out.append(r)
+    return out
 
 
 def _filters(since=None, sector=None, country=None, region=None):

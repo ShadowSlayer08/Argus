@@ -22,6 +22,15 @@ def test_top_articles_orders_and_filters(conn):
     assert len(analytics.top_articles(conn, top=1)) == 1
 
 
+def test_dedupe_by_title_keeps_first():
+    rows = [{"title": "India signs defence deal"},
+            {"title": "India signs defence deal!"},           # same after normalization
+            {"title": "  india SIGNS   defence deal  "},       # same again
+            {"title": "Rupee slips"}]
+    out = analytics.dedupe_by_title(rows)
+    assert [r["title"] for r in out] == ["India signs defence deal", "Rupee slips"]
+
+
 def test_coverage_spread_groups_by_cluster(conn):
     insert_article(conn, id=1, cluster="in-left", ts=now_ts() - 3600)
     insert_article(conn, id=2, cluster="in-left", ts=now_ts() - 3600)

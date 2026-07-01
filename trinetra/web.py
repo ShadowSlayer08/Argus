@@ -99,7 +99,7 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
     last_judge = (conn.execute("SELECT MAX(created_ts) m FROM judgments").fetchone()["m"]
                   if has_judgments else None)
 
-    rows = analytics.top_articles(conn, since=since, top=120)
+    rows = analytics.dedupe_by_title(analytics.top_articles(conn, since=since, top=160))
     top = []
     for r in rows:
         keys = json.loads(r["sectors"] or "[]")
