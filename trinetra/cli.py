@@ -152,6 +152,61 @@ def cmd_stats(args):
         conn.close()
 
 
+def cmd_doctor(args):
+    from .config import CONFIG_DIR, load_feeds, load_ioc
+    print("TRINETRA doctor — local system check\n")
+    for name in ("feeds.yaml", "sectors.yaml", "indicators.yaml", "ioc.yaml", "llm.yaml"):
+        print(f"  [{'ok  ' if (CONFIG_DIR / name).exists() else 'MISS'}] config/{name}")
+    try:
+        print(f"  [ok  ] {len(load_feeds().get('sources', []))} news feeds · "
+              f"{len(load_ioc().get('feeds', {}))} IOC feeds configured")
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [ERR ] config parse: {exc}")
+
+    if not DB_PATH.exists():
+        print("\n  [MISS] DB not initialized  ->  python trinetra.py init")
+    else:
+        conn = db.connect()
+        try:
+            arts = _safe_count(conn, "SELECT COUNT(*) FROM articles")
+            ev = _safe_count(conn, "SELECT COUNT(*) FROM events")
+            iocs = _safe_count(conn, "SELECT COUNT(*) FROM iocs")
+            inx = _safe_count(conn, "SELECT COUNT(*) FROM iocs WHERE india_nexus=1")
+            jud = _safe_count(conn, "SELECT COUNT(DISTINCT indicator_id) FROM judgments")
+        finally:
+            conn.close()
+        print(f"\n  [ok  ] DB: {arts} articles · {ev} events · {iocs} IOCs (india {inx}) · {jud} judgments")
+        if arts == 0:
+            print("         empty — run: python trinetra.py serve --refresh")
+
+    from . import geoip
+    gp = geoip._csv_path()
+    print(f"  [{'ok  ' if gp.exists() else 'MISS'}] GeoIP DB"
+          f"{'' if gp.exists() else '  ->  python trinetra.py geoip --fetch'}")
+
+    try:
+        from .enrich_llm import available
+        models = available(args.host)
+        if models is None:
+            print(f"  [warn] Ollama unreachable at {args.host} — LLM features offline "
+                  f"(enrich-llm / judge / cluster / ask); the rest works without it")
+        else:
+            print(f"  [ok  ] Ollama up at {args.host} · {len(models)} models")
+    except Exception as exc:  # noqa: BLE001
+        print(f"  [warn] Ollama check failed: {exc}")
+
+    if getattr(args, "feeds", False) and DB_PATH.exists():
+        from .ingest import check_feeds
+        rows = check_feeds()
+        dead = [r for r in rows if not r["ok"]]
+        print(f"\n  [{'warn' if dead else 'ok  '}] feeds: {len(rows) - len(dead)} alive · "
+              f"{len(dead)} dead/unreachable")
+        for r in dead[:20]:
+            print(f"         DEAD {r['cluster']:<16} {r['name']}")
+
+    print("\n  local · offline-first · no cloud · no telemetry")
+
+
 def cmd_reset(args):
     conn = _need_db()
     try:
@@ -535,6 +590,11 @@ def build_parser() -> argparse.ArgumentParser:
     psrc.set_defaults(func=cmd_sources)
     sub.add_parser("stats", help="DB stats by sector/region/cluster"
                    ).set_defaults(func=cmd_stats)
+
+    pdoc = sub.add_parser("doctor", help="system health check (DB · Ollama · GeoIP · config · feeds)")
+    pdoc.add_argument("--host", default=DEFAULT_HOST, help="Ollama host to check")
+    pdoc.add_argument("--feeds", action="store_true", help="also ping every feed (slow)")
+    pdoc.set_defaults(func=cmd_doctor)
     sub.add_parser("reset", help="wipe articles, keep sources/config"
                    ).set_defaults(func=cmd_reset)
     return p
