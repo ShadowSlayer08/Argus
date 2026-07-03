@@ -40,6 +40,10 @@ def load_ioc() -> dict:
     return _load("ioc.yaml")
 
 
+def load_osint() -> dict:
+    return _load("osint.yaml")
+
+
 # --- time helpers -----------------------------------------------------------
 
 def now_ts() -> int:

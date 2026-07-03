@@ -258,6 +258,12 @@ def _refresh(full: bool = False, fast: bool = False):
                 conn.close()
     except Exception as exc:  # noqa: BLE001
         print(f"[refresh] IOC skipped: {exc}")
+    try:
+        from . import collect_osint as osint
+        r = osint.collect_osint("all")
+        print(f"[refresh] OSINT +{r.get('added', 0)} articles")
+    except Exception as exc:  # noqa: BLE001
+        print(f"[refresh] OSINT skipped: {exc}")
     if full:
         conn = db.connect()
         try:
@@ -377,6 +383,21 @@ def cmd_cluster(args):
             print("[cluster] no vectors available — embedder down? events not rebuilt.")
     finally:
         conn.close()
+
+
+def cmd_osint(args):
+    from . import collect_osint as osint
+    if not DB_PATH.exists():
+        db.init()
+    print(f"[osint] collecting from {args.source} (key-free OSINT APIs)...")
+    try:
+        rep = osint.collect_osint(args.source)
+    except Exception as exc:  # noqa: BLE001
+        sys.exit(f"[osint] failed: {exc}")
+    for s, v in rep.get("by_source", {}).items():
+        print(f"[osint] {s:<11} +{v['added']} new of {v['fetched']} fetched")
+    tail = f" | enriched {rep['enriched']}" if rep.get("enriched") else ""
+    print(f"[osint] +{rep['added']} articles{tail}")
 
 
 def cmd_ioc(args):
@@ -584,6 +605,10 @@ def build_parser() -> argparse.ArgumentParser:
     pg = sub.add_parser("geoip", help="offline-geolocate IP IOCs -> country (fills the map + india-nexus)")
     pg.add_argument("--fetch", action="store_true", help="download the free country DB first (one-time)")
     pg.set_defaults(func=cmd_geoip)
+
+    po = sub.add_parser("osint", help="collect news OSINT beyond RSS (Hacker News, GDELT — key-free)")
+    po.add_argument("--source", choices=["hackernews", "gdelt", "all"], default="all")
+    po.set_defaults(func=cmd_osint)
 
     psrc = sub.add_parser("sources", help="list sources (or --check to ping feeds for liveness)")
     psrc.add_argument("--check", action="store_true", help="ping every feed; show dead/unreachable ones")

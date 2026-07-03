@@ -1,0 +1,22 @@
+# OSINT collectors — news/media OSINT BEYOND RSS (key-free APIs).
+# Config is data: add a query line, no code change. Each collector normalizes into
+# the articles table and is scored by enrich like any other source.
+#
+# Gov sources that block scraping (PIB/MEA/MoD/CERT-In) come in as Google-News
+# site: proxy feeds in feeds.yaml, not here.
+
+hackernews:                   # Hacker News (Algolia) — cyber / tech / breach chatter
+  reliability: C
+  queries:
+    - "india cyber"
+    - "india data breach"
+    - "cert-in"
+    - "india hack"
+    - "india defence"
+
+gdelt:                        # GDELT — global news-media monitor (thousands of outlets)
+  reliability: C              # rate-limited (HTTP 429): collector is fail-soft + paced
+  timespan: 3d
+  queries:
+    - 'India (cyber OR hack OR breach OR ransomware)'
+    - 'India (border OR military OR China OR Pakistan)'

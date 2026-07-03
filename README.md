@@ -47,6 +47,7 @@ python trinetra.py doctor                  # config · DB · Ollama · GeoIP · 
 | `ingest` | Pull all RSS news feeds (dead feeds are skipped, never fatal). |
 | `kev [--file PATH]` | CISA Known Exploited Vulnerabilities (JSON; `--file` for offline). |
 | `ioc [--feed F] [--file PATH]` | Threat-infra feeds (abuse.ch, OpenPhish, blocklist.de, CINS, ET, Botvrij). |
+| `osint [--source hackernews\|gdelt]` | News OSINT beyond RSS — Hacker News + GDELT global media (key-free). |
 | `geoip [--fetch]` | Offline-geolocate IP indicators → country (fills the map + india-nexus). |
 | `enrich-llm` / `judge` / `cluster` | Local-LLM summaries+stance / estimative judgments (WEP) / event clustering. |
 | `ask "question"` | RAG over the corpus — grounded, cited, refuses when evidence is thin. |

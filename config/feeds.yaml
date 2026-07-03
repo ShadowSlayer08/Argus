@@ -59,8 +59,12 @@ sources:
   - {name: Takshashila,       feed: "https://takshashiladispatch.substack.com/feed",               country: IN, cluster: in-thinktank,  reliability: B}
   - {name: Carnegie India,    feed: "https://carnegieindia.substack.com/feed",                     country: IN, cluster: in-thinktank,  reliability: B}  # (VERIFY: empty at add time)
   - {name: RBI Press,         feed: "https://rbi.org.in/pressreleases_rss.xml",                    country: IN, cluster: gov-india,     reliability: A}
-  # India GOV/CERT with NO public RSS (need a scraper — backlog #5): PIB, MEA,
-  # MoD, DRDO, NCIIPC, CERT-In, SEBI — all 403 / HTML-only (verified 2026-06).
+  # India GOV/CERT have no public RSS and block scraping (JS/postback, verified
+  # 2026-06) — so we surface them via Google News site: proxies (config, robust):
+  - {name: PIB (GN),          feed: "https://news.google.com/rss/search?q=site:pib.gov.in+when:14d&hl=en-IN&gl=IN&ceid=IN:en",    country: IN, cluster: gov-india, reliability: A}
+  - {name: MEA (GN),          feed: "https://news.google.com/rss/search?q=site:mea.gov.in+when:30d&hl=en-IN&gl=IN&ceid=IN:en",    country: IN, cluster: gov-india, reliability: A}
+  - {name: MoD (GN),          feed: "https://news.google.com/rss/search?q=site:mod.gov.in+when:30d&hl=en-IN&gl=IN&ceid=IN:en",    country: IN, cluster: gov-india, reliability: A}
+  - {name: CERT-In (GN),      feed: "https://news.google.com/rss/search?q=site:cert-in.org.in+when:60d&hl=en-IN&gl=IN&ceid=IN:en", country: IN, cluster: gov-india, reliability: A}
 
   # ===================== INDEPENDENT / NON-MAINSTREAM MEDIA ==================
   # Adversarial-to-power / investigative / fact-check outlets. Distinct clusters
