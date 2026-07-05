@@ -15,8 +15,13 @@ hackernews:                   # Hacker News (Algolia) — cyber / tech / breach 
     - "india defence"
 
 gdelt:                        # GDELT — global news-media monitor (thousands of outlets)
-  reliability: C              # rate-limited (HTTP 429): collector is fail-soft + paced
+  reliability: C              # rate-limited (HTTP 429): cached + 429-backoff + stale fallback
   timespan: 3d
+  cache_ttl: 1800             # seconds — reuse a cached response before re-hitting GDELT
   queries:
     - 'India (cyber OR hack OR breach OR ransomware)'
     - 'India (border OR military OR China OR Pakistan)'
+
+github:                       # GitHub Security Advisories — reviewed CVEs (key-free REST)
+  reliability: B
+  per_page: 60

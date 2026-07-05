@@ -14,6 +14,12 @@ GDELT = {"articles": [
      "domain": "reuters.com", "seendate": "20260629T101500Z"},
     {"title": "", "url": "https://g.test/2"},               # dropped: no title
 ]}
+GITHUB = [
+    {"ghsa_id": "GHSA-xxxx", "cve_id": "CVE-2026-1", "severity": "high",
+     "summary": "SQL injection in Foo", "html_url": "https://github.com/advisories/GHSA-xxxx",
+     "published_at": "2026-07-02T21:14:38Z"},
+    {"ghsa_id": "GHSA-yyyy", "html_url": None},             # dropped: no link
+]
 
 
 def _mock(monkeypatch, mapping):
@@ -36,7 +42,8 @@ def test_hackernews_normalization_and_dedupe(monkeypatch, conn):
     assert all(r["source"] == "Hacker News" for r in rows)
 
 
-def test_gdelt_insert_and_timestamp(monkeypatch, conn):
+def test_gdelt_insert_and_timestamp(monkeypatch, conn, tmp_path):
+    monkeypatch.setattr(osint, "_CACHE", tmp_path / "c")    # isolate the on-disk cache
     _mock(monkeypatch, {"gdeltproject.org": GDELT})
     osint.collect_osint("gdelt", conn=conn, do_enrich=False)
     row = conn.execute("SELECT * FROM articles WHERE cluster='osint-gdelt'").fetchone()
@@ -58,3 +65,41 @@ def test_gdelt_ts_parsing():
     assert osint._gdelt_ts("20260629T101500Z") is not None
     assert osint._gdelt_ts("garbage") is None
     assert osint._gdelt_ts(None) is None
+
+
+def test_github_advisory_normalization(monkeypatch, conn):
+    _mock(monkeypatch, {"api.github.com": GITHUB})
+    osint.collect_osint("github", conn=conn, do_enrich=False)
+    rows = conn.execute("SELECT title, source FROM articles WHERE cluster='osint-github'").fetchall()
+    assert len(rows) == 1 and rows[0]["source"] == "GitHub Advisory"     # 2nd dropped (no link)
+    assert "CVE-2026-1" in rows[0]["title"] and "[high]" in rows[0]["title"]
+
+
+def test_cached_json_caches_then_serves_stale(monkeypatch, tmp_path):
+    monkeypatch.setattr(osint, "_CACHE", tmp_path / "c")
+    monkeypatch.setattr(osint.time, "sleep", lambda *a: None)
+    calls = []
+    monkeypatch.setattr(osint, "_fetch_json", lambda url: (calls.append(url), {"n": len(calls)})[1])
+    assert osint._cached_json("http://x", ttl=999) == {"n": 1}
+    assert osint._cached_json("http://x", ttl=999) == {"n": 1}           # fresh cache: no refetch
+    assert len(calls) == 1
+
+    def boom(url):
+        raise RuntimeError("down")
+    monkeypatch.setattr(osint, "_fetch_json", boom)
+    assert osint._cached_json("http://x", ttl=0) == {"n": 1}             # expired → refetch fails → stale
+
+
+def test_cached_json_retries_on_429(monkeypatch, tmp_path):
+    import urllib.error
+    monkeypatch.setattr(osint, "_CACHE", tmp_path / "c")
+    monkeypatch.setattr(osint.time, "sleep", lambda *a: None)
+    seq = [urllib.error.HTTPError("u", 429, "rate", {}, None), {"ok": 1}]
+
+    def fake(url):
+        x = seq.pop(0)
+        if isinstance(x, Exception):
+            raise x
+        return x
+    monkeypatch.setattr(osint, "_fetch_json", fake)
+    assert osint._cached_json("http://y", ttl=999, retries=2) == {"ok": 1} and not seq

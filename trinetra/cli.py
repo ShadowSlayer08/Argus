@@ -606,8 +606,8 @@ def build_parser() -> argparse.ArgumentParser:
     pg.add_argument("--fetch", action="store_true", help="download the free country DB first (one-time)")
     pg.set_defaults(func=cmd_geoip)
 
-    po = sub.add_parser("osint", help="collect news OSINT beyond RSS (Hacker News, GDELT — key-free)")
-    po.add_argument("--source", choices=["hackernews", "gdelt", "all"], default="all")
+    po = sub.add_parser("osint", help="collect news OSINT beyond RSS (Hacker News, GDELT, GitHub — key-free)")
+    po.add_argument("--source", choices=["hackernews", "gdelt", "github", "all"], default="all")
     po.set_defaults(func=cmd_osint)
 
     psrc = sub.add_parser("sources", help="list sources (or --check to ping feeds for liveness)")
