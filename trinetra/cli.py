@@ -207,12 +207,41 @@ def cmd_doctor(args):
     print("\n  local · offline-first · no cloud · no telemetry")
 
 
+def cmd_digest(args):
+    conn = _need_db()
+    try:
+        from . import digest
+        digest.snapshot(conn)                               # record current state
+        d = digest.whats_changed(conn, lookback=args.since)
+        head = f"WHAT CHANGED — last {d['since']}"
+        print("\n" + head + ("   (baseline: first snapshot)" if d["baseline"] else ""))
+        print("-" * (len(head) + 2))
+        if d["newly_firing"]:
+            print("  NEWLY FIRING : " + ", ".join(d["newly_firing"]))
+        if d["stopped_firing"]:
+            print("  stopped      : " + ", ".join(d["stopped_firing"]))
+        dl = d["deltas"]
+        print(f"  +{dl['articles']} articles · {len(d['new_events'])} new events · "
+              f"+{d['new_india_iocs']} india-nexus IOCs")
+        for e in d["new_events"][:5]:
+            print(f"    event: {e['title'][:62]}" + ("  [CONTESTED]" if e["divergence"] else ""))
+        if d["new_articles"]:
+            print("  top new headlines:")
+            for a in d["new_articles"][:6]:
+                print(f"    {a['priority']:>4}  {a['source'][:16]:<16} {a['title'][:50]}")
+        if d["momentum"]:
+            print("  momentum: " + ", ".join(
+                f"{m['sector']} {'+' if m['delta'] > 0 else ''}{m['delta']}" for m in d["momentum"]))
+    finally:
+        conn.close()
+
+
 def cmd_reset(args):
     conn = _need_db()
     try:
         n = conn.execute("SELECT COUNT(*) c FROM articles").fetchone()["c"]
         conn.execute("DELETE FROM articles")
-        for t in ("article_vectors", "events", "judgments", "iocs"):  # clear derived/fetched data (no FK)
+        for t in ("article_vectors", "events", "judgments", "iocs", "snapshots"):  # derived/fetched data (no FK)
             try:
                 conn.execute(f"DELETE FROM {t}")
             except sqlite3.OperationalError:
@@ -279,6 +308,15 @@ def _refresh(full: bool = False, fast: bool = False):
                 enrich_llm.judge(conn)
         finally:
             conn.close()
+    try:                                                    # record a snapshot for the digest
+        from . import digest
+        conn = db.connect()
+        try:
+            digest.snapshot(conn)
+        finally:
+            conn.close()
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _serve_banner():
@@ -620,12 +658,24 @@ def build_parser() -> argparse.ArgumentParser:
     pdoc.add_argument("--host", default=DEFAULT_HOST, help="Ollama host to check")
     pdoc.add_argument("--feeds", action="store_true", help="also ping every feed (slow)")
     pdoc.set_defaults(func=cmd_doctor)
+
+    pdg = sub.add_parser("digest", help="'what changed since yesterday' — deltas over snapshots")
+    pdg.add_argument("--since", default="24h", help="lookback window (default 24h)")
+    pdg.set_defaults(func=cmd_digest)
     sub.add_parser("reset", help="wipe articles, keep sources/config"
                    ).set_defaults(func=cmd_reset)
     return p
 
 
 def main(argv=None):
+    # Windows consoles default to cp1252, which raises UnicodeEncodeError on any
+    # non-latin char in a headline/IOC. Force UTF-8 with replacement so no command
+    # can crash on unicode (PowerShell 7 renders it; legacy shells show a glyph).
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     args = build_parser().parse_args(argv)
     # brief --top default depends on mode
     if getattr(args, "command", None) == "brief" and args.top is None:
