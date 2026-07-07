@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
-from . import analytics, cluster, correlate, ingest_ioc
+from . import analytics, cluster, correlate, digest, ingest_ioc
 from .config import load_indicators, load_sectors, now_ts
 from .db import connect
 from .enrich import match_term
@@ -130,9 +130,10 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
     evmap = _indicator_evidence(conn)
     for i in indicators:
         i["evidence"] = evmap.get(i["id"], [])
+    raw_momentum = analytics.momentum(conn)
     momentum = [{"sector": labels.get(m["sector"], m["sector"]), "current": m["current"],
                  "previous": m["previous"], "delta": m["delta"]}
-                for m in analytics.momentum(conn)]
+                for m in raw_momentum]
     coverage = [{"cluster": r["cluster"], "n": r["n"]}
                 for r in analytics.coverage_spread(conn, since=since)]
 
@@ -164,6 +165,8 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
     ioc_meta = ingest_ioc.meta(conn) if has_iocs else {}
 
     graph = correlate.build_graph(conn, since=since, include_iocs=has_iocs)
+    # "what changed" deltas — reuse the indicators/momentum computed above (cheap)
+    changes = digest.whats_changed(conn, indicators=indicators, momentum=raw_momentum)
 
     return {
         "generated_ts": now_ts(),
@@ -183,6 +186,7 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
         "top": top, "sectors": sectors, "indicators": indicators,
         "momentum": momentum, "coverage": coverage, "judgments": judgments,
         "events": events, "events_meta": events_meta, "graph": graph, "iocs": iocs,
+        "changes": changes,
     }
 
 

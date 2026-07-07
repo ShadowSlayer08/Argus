@@ -76,17 +76,22 @@ def _prior(conn: sqlite3.Connection, cutoff: int):
     return row
 
 
-def whats_changed(conn: sqlite3.Connection, lookback: str = "24h") -> dict:
-    """Deltas vs ~lookback ago: newly/stopped firing, new events/IOCs/headlines, momentum."""
+def whats_changed(conn: sqlite3.Connection, lookback: str = "24h", *,
+                  indicators=None, momentum=None) -> dict:
+    """Deltas vs ~lookback ago: newly/stopped firing, new events/IOCs/headlines, momentum.
+
+    `indicators` / `momentum` may be passed in (as web.collect already computes them)
+    to avoid recomputing the keyword scan on every dashboard poll.
+    """
     migrate(conn)
-    cur = _metrics(conn)
     lb = parse_since(lookback)
     cutoff = lb if lb is not None else (now_ts() - 86400)
     prior = _prior(conn, cutoff)
 
-    inds = {i["id"]: i for i in analytics.firing_indicators(conn)}
+    inds_list = indicators if indicators is not None else analytics.firing_indicators(conn)
+    inds = {i["id"]: i for i in inds_list}
+    cur_firing = {i["id"] for i in inds_list if i.get("firing")}
     prior_firing = set(json.loads(prior["firing"] or "[]")) if prior else set()
-    cur_firing = set(cur["firing"])
     newly_firing = [inds[i]["name"] for i in sorted(cur_firing - prior_firing) if i in inds]
     stopped_firing = [inds[i]["name"] for i in sorted(prior_firing - cur_firing) if i in inds]
 
@@ -105,7 +110,14 @@ def whats_changed(conn: sqlite3.Connection, lookback: str = "24h") -> dict:
     new_articles = [{"title": r["title"], "link": r["link"],
                      "priority": round(r["priority"] or 0, 1), "source": r["source"]}
                     for r in analytics.dedupe_by_title(_raw)][:10]     # drop syndicated dupes
-    momentum = [m for m in analytics.momentum(conn) if m["delta"] != 0][:6]
+    mom = momentum if momentum is not None else analytics.momentum(conn)
+    momentum_out = [m for m in mom if m.get("delta")][:6]
+
+    cur = {
+        "n_articles": _count(conn, "SELECT COUNT(*) FROM articles WHERE processed=1"),
+        "n_events": _count(conn, "SELECT COUNT(*) FROM events") if _has(conn, "events") else 0,
+        "n_india_iocs": _count(conn, "SELECT COUNT(*) FROM iocs WHERE india_nexus=1") if _has(conn, "iocs") else 0,
+    }
 
     def d(key):
         return cur[key] - (prior[key] if prior else 0)
@@ -114,7 +126,7 @@ def whats_changed(conn: sqlite3.Connection, lookback: str = "24h") -> dict:
         "since": lookback, "baseline": prior is None,
         "newly_firing": newly_firing, "stopped_firing": stopped_firing,
         "new_events": new_events, "new_india_iocs": new_india_iocs,
-        "new_articles": new_articles, "momentum": momentum,
+        "new_articles": new_articles, "momentum": momentum_out,
         "deltas": {"articles": d("n_articles"), "events": d("n_events"),
                    "india_iocs": d("n_india_iocs")},
         "generated_ts": now_ts(),

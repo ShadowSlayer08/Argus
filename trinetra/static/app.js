@@ -147,8 +147,22 @@ function renderEvents(){return kpis()+`<div class="section"><div class="h">
     <div class="evlist" id="evlist"></div></div>`;}
 
 /* ---- views ---- */
+function changesPanel(c){
+  if(!c)return"";
+  const dl=c.deltas||{},nf=(c.newly_firing||[]),sf=(c.stopped_firing||[]);
+  const chip=(t,cls)=>`<span class="dchip ${cls||''}">${esc(t)}</span>`;
+  const ev=(c.new_events||[]).slice(0,4).map(e=>`<div class="drow">${e.divergence?'<span class="dchip contested">CONTESTED</span> ':''}${esc((e.title||'').slice(0,72))} <span class="age">${e.size} src</span></div>`).join("");
+  const arts=(c.new_articles||[]).slice(0,5).map(a=>`<div class="drow" data-action="article" data-link="${esc(a.link)}"><span class="pri mono">${(a.priority||0).toFixed(0)}</span> <span class="age">${esc((a.source||'').slice(0,16))}</span> ${esc((a.title||'').slice(0,60))}</div>`).join("");
+  return `<div class="section changes"><div class="h"><span class="t">What changed &mdash; last ${esc(c.since||'24h')}</span>
+    <span class="pill">${c.baseline?'baseline (first run)':'vs '+esc(c.since||'24h')+' ago'}</span></div>
+    <div class="dstat">${nf.length?`<span class="dchip fire">&#9650; NEWLY FIRING: ${nf.map(esc).join(', ')}</span>`:''}
+      ${sf.length?chip('stopped: '+sf.join(', '),'muted'):''}
+      ${chip('+'+(dl.articles||0)+' articles')}${chip((c.new_events||[]).length+' new events')}${chip('+'+(c.new_india_iocs||0)+' india-nexus IOCs','india')}</div>
+    ${ev?`<div class="dsub">New events</div>${ev}`:''}
+    ${arts?`<div class="dsub">Top new headlines</div>${arts}`:''}
+    ${(!ev&&!arts&&!nf.length)?'<div class="empty">no notable changes in the window</div>':''}</div>`;}
 function renderCommander(){const items=filtered().slice(0,9),maxm=Math.max(1,...(DATA.momentum||[]).map(m=>Math.abs(m.delta)));
-  return kpis()+`<div class="grid2"><div class="section"><div class="h"><span class="t">BLUF &mdash; priority items</span><span class="pill">${items.length}</span></div>
+  return kpis()+changesPanel(DATA.changes)+`<div class="grid2"><div class="section"><div class="h"><span class="t">BLUF &mdash; priority items</span><span class="pill">${items.length}</span></div>
       <table><thead><tr><th>Pri</th><th>Age</th><th>Sector</th><th>Source</th><th>Headline</th></tr></thead>
       <tbody>${items.map(articleRow).join("")||'<tr><td colspan=5 class=empty>no items</td></tr>'}</tbody></table></div>
     <div><div class="section"><div class="h"><span class="t">Indicators &amp; warning</span><span class="pill">${(DATA.stats||{}).firing||0} firing</span></div>
