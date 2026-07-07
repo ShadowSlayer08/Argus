@@ -255,6 +255,19 @@ def cmd_alerts(args):
         conn.close()
 
 
+def cmd_export(args):
+    conn = _need_db()
+    try:
+        from . import report
+        paths = report.export(conn, fmt=args.format, out=args.out, since=args.since)
+        for p in paths:
+            print(f"[export] wrote {p}")
+        if paths and args.format in ("html", "both"):
+            print("[export] open the .html and Ctrl-P -> Save as PDF for a PDF")
+    finally:
+        conn.close()
+
+
 def cmd_reset(args):
     conn = _need_db()
     try:
@@ -706,6 +719,12 @@ def build_parser() -> argparse.ArgumentParser:
     pal.add_argument("--limit", type=int, default=15)
     pal.add_argument("--quiet", action="store_true", help="don't send a desktop notification")
     pal.set_defaults(func=cmd_alerts)
+
+    pex = sub.add_parser("export", help="export the INTSUM to a file (HTML / Markdown; print-to-PDF friendly)")
+    pex.add_argument("--format", choices=["md", "html", "both"], default="both")
+    pex.add_argument("--out", default="reports", help="output directory (default: reports/)")
+    pex.add_argument("--since", default="7d")
+    pex.set_defaults(func=cmd_export)
     sub.add_parser("reset", help="wipe articles, keep sources/config"
                    ).set_defaults(func=cmd_reset)
     return p

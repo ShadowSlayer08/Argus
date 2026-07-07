@@ -18,6 +18,8 @@ data/
 
 # Tooling output
 graphify-out/
+# exported INTSUM files (regenerate: trinetra.py export)
+reports/
 
 # Editor / OS
 .DS_Store
