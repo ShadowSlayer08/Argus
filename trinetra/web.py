@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
-from . import analytics, cluster, correlate, digest, ingest_ioc
+from . import alerts, analytics, cluster, correlate, digest, ingest_ioc
 from .config import load_indicators, load_sectors, now_ts
 from .db import connect
 from .enrich import match_term
@@ -187,6 +187,7 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
         "momentum": momentum, "coverage": coverage, "judgments": judgments,
         "events": events, "events_meta": events_meta, "graph": graph, "iocs": iocs,
         "changes": changes,
+        "alerts": {"recent": alerts.recent(conn, 8), "unseen": alerts.unseen_count(conn)},
     }
 
 
@@ -238,6 +239,9 @@ class _Handler(BaseHTTPRequestHandler):
                                "application/json")
                 elif path == "/health":
                     self._send(json.dumps(_health()).encode("utf-8"), "application/json")
+                elif path == "/api/alerts/seen":
+                    alerts.mark_seen(conn)
+                    self._send(b'{"ok":true}', "application/json")
                 elif path == "/api/ask":
                     q = (qs.get("q", [""])[0] or "").strip()[:2000]   # cap before embed/prompt
                     if not q:
@@ -292,6 +296,14 @@ def _auto_refresh_loop(minutes: int):
                     finally:
                         c.close()
             except Exception:  # noqa: BLE001 - IOC refresh is best-effort
+                pass
+            try:
+                c = connect()
+                try:
+                    alerts.check(c)                         # fire tripwires on fresh data
+                finally:
+                    c.close()
+            except Exception:  # noqa: BLE001
                 pass
             stamp = datetime.now(timezone.utc).strftime("%H:%M:%S")
             print(f"  [auto] +{rep.get('added', 0)} articles @ {stamp} UTC")

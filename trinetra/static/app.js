@@ -147,6 +147,15 @@ function renderEvents(){return kpis()+`<div class="section"><div class="h">
     <div class="evlist" id="evlist"></div></div>`;}
 
 /* ---- views ---- */
+function alertsPanel(a){
+  if(!a)return"";
+  const rec=(a.recent||[]).filter(r=>!r.resolved).slice(0,6);
+  if(!rec.length&&!a.unseen)return"";
+  const rows=rec.map(r=>`<span class="dchip ${r.kind==='firing'?'fire':'contested'}">${r.kind==='firing'?'&#9650; ':''}${esc((r.title||'').slice(0,54))} <span class="age">${ago(r.created_ts)}</span></span>`).join(" ");
+  return `<div class="section alerts"><div class="h"><span class="t">&#9888; Active alerts</span>
+    <span class="pill">${rec.length} active${a.unseen?(' · '+a.unseen+' new'):''}</span>
+    ${a.unseen?'<button class="btn" data-action="alertseen">mark read</button>':''}</div>
+    <div class="dstat">${rows||'<span class="dmeta">none active</span>'}</div></div>`;}
 function changesPanel(c){
   if(!c)return"";
   const dl=c.deltas||{},nf=(c.newly_firing||[]),sf=(c.stopped_firing||[]);
@@ -162,7 +171,7 @@ function changesPanel(c){
     ${arts?`<div class="dsub">Top new headlines</div>${arts}`:''}
     ${(!ev&&!arts&&!nf.length)?'<div class="empty">no notable changes in the window</div>':''}</div>`;}
 function renderCommander(){const items=filtered().slice(0,9),maxm=Math.max(1,...(DATA.momentum||[]).map(m=>Math.abs(m.delta)));
-  return kpis()+changesPanel(DATA.changes)+`<div class="grid2"><div class="section"><div class="h"><span class="t">BLUF &mdash; priority items</span><span class="pill">${items.length}</span></div>
+  return kpis()+alertsPanel(DATA.alerts)+changesPanel(DATA.changes)+`<div class="grid2"><div class="section"><div class="h"><span class="t">BLUF &mdash; priority items</span><span class="pill">${items.length}</span></div>
       <table><thead><tr><th>Pri</th><th>Age</th><th>Sector</th><th>Source</th><th>Headline</th></tr></thead>
       <tbody>${items.map(articleRow).join("")||'<tr><td colspan=5 class=empty>no items</td></tr>'}</tbody></table></div>
     <div><div class="section"><div class="h"><span class="t">Indicators &amp; warning</span><span class="pill">${(DATA.stats||{}).firing||0} firing</span></div>
@@ -200,6 +209,7 @@ function healthStrip(){const st=DATA.status||{};
      <span class="s"><span class="sdot ${HEALTH.ollama?'ok':'bad'}"></span>brain ${HEALTH.ollama?esc(HEALTH.model||'up'):'down'}</span>
      <span class="s">last ingest ${ago(st.last_ingest)} ago</span>
      <span class="s">last judged ${ago(st.last_judge)} ago</span>
+     ${(DATA.alerts&&DATA.alerts.unseen)?`<span class="s abadge">&#9888; ${DATA.alerts.unseen} new alert${DATA.alerts.unseen!=1?'s':''}</span>`:''}
      <span class="s" style="margin-left:auto">${esc(DATA.generated||'')}</span>`;}
 /* ---- graph view: entity correlation (vanilla force layout, offline) ---- */
 const GTYPE={country:'#38bdf8',actor:'#fb7185',org:'#fbbf24',vuln:'#34d399',malware:'#a78bfa',asn:'#94a3b8'};
@@ -417,7 +427,8 @@ document.addEventListener("click",e=>{const el=e.target.closest("[data-action]")
   else if(a==="event"){const x=findEvent(el.dataset.id);if(x)openDrawer(drawerEvent(x));}
   else if(a==="entity"){if(el.dataset.id)openDrawer(drawerEntity(el.dataset.id));}
   else if(a==="ioc"){const x=findIoc(el.dataset.ind);if(x)openDrawer(drawerIoc(x));}
-  else if(a==="ask"){askSubmit();}});
+  else if(a==="ask"){askSubmit();}
+  else if(a==="alertseen"){fetch("/api/alerts/seen",{cache:"no-store"}).finally(()=>fetchData());}});
 document.addEventListener("change",e=>{const el=e.target.closest("[data-action]");if(!el)return;
   if(el.dataset.action==="since"){SINCE=el.value;writeHash();fetchData();}
   else if(el.dataset.action==="sector"){SF=el.value;renderRows();writeHash();}});

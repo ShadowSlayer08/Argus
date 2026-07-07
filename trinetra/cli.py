@@ -236,12 +236,31 @@ def cmd_digest(args):
         conn.close()
 
 
+def cmd_alerts(args):
+    conn = _need_db()
+    try:
+        from . import alerts
+        new = alerts.check(conn, notify=not args.quiet)
+        if new:
+            print(f"[alerts] {len(new)} NEW tripwire(s):")
+            for a in new:
+                print(f"  ! {a['kind'].upper():<9} {a['title']}")
+        rows = alerts.recent(conn, limit=args.limit)
+        active = [r for r in rows if not r["resolved"]]
+        print(f"[alerts] {len(active)} active · {len(rows)} recent")
+        for r in rows:
+            print(f"  {r['kind']:<9} {r['title'][:58]}" + ("" if not r["resolved"] else "  (resolved)"))
+        alerts.mark_seen(conn)
+    finally:
+        conn.close()
+
+
 def cmd_reset(args):
     conn = _need_db()
     try:
         n = conn.execute("SELECT COUNT(*) c FROM articles").fetchone()["c"]
         conn.execute("DELETE FROM articles")
-        for t in ("article_vectors", "events", "judgments", "iocs", "snapshots"):  # derived/fetched data (no FK)
+        for t in ("article_vectors", "events", "judgments", "iocs", "snapshots", "alerts"):  # derived/fetched (no FK)
             try:
                 conn.execute(f"DELETE FROM {t}")
             except sqlite3.OperationalError:
@@ -317,6 +336,17 @@ def _refresh(full: bool = False, fast: bool = False):
             conn.close()
     except Exception:  # noqa: BLE001
         pass
+    try:                                                    # fire watchlist tripwires
+        from . import alerts
+        conn = db.connect()
+        try:
+            n = alerts.check(conn)
+            if n:
+                print(f"[refresh] {len(n)} new alert(s)")
+        finally:
+            conn.close()
+    except Exception:  # noqa: BLE001
+        pass
 
 
 def _serve_banner():
@@ -349,6 +379,15 @@ def cmd_serve(args):
         print("[serve] 0 articles in the DB — pulling news now (one-time)...")
         from .ingest import ingest
         ingest()
+    try:                                                    # fresh tripwire state before serving
+        from . import alerts
+        conn = db.connect()
+        try:
+            alerts.check(conn)
+        finally:
+            conn.close()
+    except Exception:  # noqa: BLE001
+        pass
     _serve_banner()
     from . import web
     web.serve(port=args.port, since=args.since, open_browser=not args.no_open, auto_min=args.auto)
@@ -662,6 +701,11 @@ def build_parser() -> argparse.ArgumentParser:
     pdg = sub.add_parser("digest", help="'what changed since yesterday' — deltas over snapshots")
     pdg.add_argument("--since", default="24h", help="lookback window (default 24h)")
     pdg.set_defaults(func=cmd_digest)
+
+    pal = sub.add_parser("alerts", help="watchlist tripwires — newly-firing indicators / contested events")
+    pal.add_argument("--limit", type=int, default=15)
+    pal.add_argument("--quiet", action="store_true", help="don't send a desktop notification")
+    pal.set_defaults(func=cmd_alerts)
     sub.add_parser("reset", help="wipe articles, keep sources/config"
                    ).set_defaults(func=cmd_reset)
     return p
