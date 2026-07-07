@@ -255,6 +255,18 @@ def cmd_alerts(args):
         conn.close()
 
 
+def cmd_prune(args):
+    conn = _need_db()
+    try:
+        rep = db.prune(conn, days=args.days, vacuum=not args.no_vacuum)
+        print(f"[prune] removed {rep['deleted']} articles older than {args.days}d "
+              f"({rep['before']} -> {rep['after']})" + ("" if args.no_vacuum else " · VACUUM done"))
+        if rep["deleted"]:
+            print("[prune] re-run `cluster` to rebuild events from the retained set")
+    finally:
+        conn.close()
+
+
 def cmd_export(args):
     conn = _need_db()
     try:
@@ -725,6 +737,11 @@ def build_parser() -> argparse.ArgumentParser:
     pex.add_argument("--out", default="reports", help="output directory (default: reports/)")
     pex.add_argument("--since", default="7d")
     pex.set_defaults(func=cmd_export)
+    ppr = sub.add_parser("prune", help="retention: delete articles older than N days + VACUUM")
+    ppr.add_argument("--days", type=int, default=90, help="keep articles newer than this (default 90)")
+    ppr.add_argument("--no-vacuum", action="store_true", help="skip VACUUM")
+    ppr.set_defaults(func=cmd_prune)
+
     sub.add_parser("reset", help="wipe articles, keep sources/config"
                    ).set_defaults(func=cmd_reset)
     return p

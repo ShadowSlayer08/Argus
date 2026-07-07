@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import sqlite3
 
-from .config import DB_PATH, load_feeds
+from .config import DB_PATH, load_feeds, now_ts
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sources (
@@ -79,6 +79,24 @@ def sync_sources(conn: sqlite3.Connection) -> int:
 
 def source_map(conn: sqlite3.Connection) -> dict[str, sqlite3.Row]:
     return {row["name"]: row for row in conn.execute("SELECT * FROM sources")}
+
+
+def prune(conn: sqlite3.Connection, days: int = 90, vacuum: bool = True) -> dict:
+    """Delete processed articles older than `days` (keep sources/config); optional VACUUM.
+
+    article_vectors cascade-delete with their article (FK ON DELETE CASCADE, foreign_keys
+    is ON via connect()). Events are denormalized — re-run `cluster` to rebuild them.
+    Keeps the DB fast over months. Returns a small report.
+    """
+    cutoff = now_ts() - days * 86400
+    before = conn.execute("SELECT COUNT(*) c FROM articles").fetchone()["c"]
+    conn.execute("DELETE FROM articles WHERE published_ts IS NOT NULL AND published_ts < ?", (cutoff,))
+    conn.commit()
+    after = conn.execute("SELECT COUNT(*) c FROM articles").fetchone()["c"]
+    if vacuum:
+        conn.execute("VACUUM")
+        conn.commit()
+    return {"before": before, "after": after, "deleted": before - after, "days": days}
 
 
 def init() -> int:
