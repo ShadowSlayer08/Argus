@@ -109,6 +109,7 @@ tbody tr{cursor:pointer}tr:hover td{background:#0c1623}
 .drow[data-action=article]{cursor:pointer}.drow:hover{color:#cdd9ea}
 .section.alerts{border-left:3px solid var(--red)}
 .hstrip .abadge{color:var(--red);font-weight:600}
+.spark{display:inline-block;vertical-align:middle}
 .rw .v{width:26px;text-align:right;color:var(--dim)}
 .empty{color:var(--faint);font-size:13px;padding:10px 0}
 footer{color:var(--faint);font-size:11px;margin-top:22px;border-top:1px solid var(--line);padding-top:10px}

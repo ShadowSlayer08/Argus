@@ -168,6 +168,14 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
     # "what changed" deltas — reuse the indicators/momentum computed above (cheap)
     changes = digest.whats_changed(conn, indicators=indicators, momentum=raw_momentum)
 
+    trends = {"volume": analytics.daily_volume(conn, days=14), "snapshots": []}
+    if _has_table(conn, "snapshots"):
+        snaps = conn.execute("SELECT created_ts, n_articles, n_india_iocs, firing FROM snapshots "
+                             "ORDER BY created_ts DESC LIMIT 60").fetchall()
+        trends["snapshots"] = [{"ts": r["created_ts"], "n_articles": r["n_articles"],
+                                "n_india_iocs": r["n_india_iocs"] or 0,
+                                "firing": len(_safe_json(r["firing"], []))} for r in reversed(snaps)]
+
     return {
         "generated_ts": now_ts(),
         "generated": datetime.now(timezone.utc).strftime("%H:%M:%S UTC"),
@@ -188,6 +196,7 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
         "events": events, "events_meta": events_meta, "graph": graph, "iocs": iocs,
         "changes": changes,
         "alerts": {"recent": alerts.recent(conn, 8), "unseen": alerts.unseen_count(conn)},
+        "trends": trends,
     }
 
 

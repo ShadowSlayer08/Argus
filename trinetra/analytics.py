@@ -64,6 +64,27 @@ def top_articles(conn, since="7d", sector=None, country=None, region=None, top=2
     ).fetchall()
 
 
+def daily_volume(conn, days=14):
+    """Articles per UTC day for the last `days` days -> [{n, india}] oldest→newest.
+
+    Time-series for the trend sparklines (computed from published_ts; available
+    immediately, unlike the snapshot series which accumulates over time).
+    """
+    today = now_ts() // 86400
+    start_day = today - days + 1
+    rows = conn.execute(
+        "SELECT published_ts, region FROM articles WHERE processed=1 AND published_ts >= ?",
+        (start_day * 86400,)).fetchall()
+    buckets = {d: [0, 0] for d in range(start_day, today + 1)}
+    for r in rows:
+        d = (r["published_ts"] or 0) // 86400
+        if d in buckets:
+            buckets[d][0] += 1
+            if r["region"] == "india":
+                buckets[d][1] += 1
+    return [{"n": buckets[d][0], "india": buckets[d][1]} for d in range(start_day, today + 1)]
+
+
 def coverage_spread(conn, since="7d", sector=None, country=None, region=None):
     """How many articles each cluster contributes — the bias coverage-spread view.
 

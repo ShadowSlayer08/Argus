@@ -52,6 +52,17 @@ def test_momentum_current_vs_previous_window(conn):
     assert m["cyber_india"]["delta"] == 1
 
 
+def test_daily_volume_buckets(conn):
+    now = now_ts()
+    insert_article(conn, id=1, ts=now - 3600, region="india")       # today
+    insert_article(conn, id=2, ts=now - 3600, region="world")       # today
+    insert_article(conn, id=3, ts=now - 2 * 86400, region="india")  # 2 days ago
+    v = analytics.daily_volume(conn, days=14)
+    assert len(v) == 14
+    assert v[-1]["n"] == 2 and v[-1]["india"] == 1                  # today's bucket
+    assert sum(x["n"] for x in v) == 3                              # all three counted
+
+
 def test_firing_indicators_threshold(conn, monkeypatch):
     cfg = {"window_hours": 168, "indicators": [
         {"id": "PLA", "name": "PLA buildup", "sector": "defence_security",

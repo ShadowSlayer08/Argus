@@ -181,6 +181,20 @@ function renderCommander(){const items=filtered().slice(0,9),maxm=Math.max(1,...
            <span class="wep ${WEPCLS[j.probability]||'p3'}">${esc(j.probability||'-')}</span>${cmeter(j.confidence)}</div>`).join("")||'<div class="empty">run judge</div>'}</div>
     </div></div>
   <div class="section"><div class="h"><span class="t">Momentum &mdash; 48h vs prior</span></div>${(DATA.momentum||[]).map(m=>momItem(m,maxm)).join("")}</div>`;}
+function spark(vals,w,h,color){
+  vals=(vals||[]).map(v=>+v||0);if(vals.length<2)return"";
+  const max=Math.max(1,...vals),n=vals.length,W=w||140,H=h||24;
+  const pts=vals.map((v,i)=>`${(i/(n-1)*(W-2)+1).toFixed(1)},${(H-1-(v/max)*(H-3)).toFixed(1)}`).join(" ");
+  return `<svg class="spark" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><polyline points="${pts}" fill="none" stroke="${color||'#38bdf8'}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;}
+function sparkRow(label,vals,color){const last=(vals&&vals.length)?vals[vals.length-1]:0;
+  return `<div class="rw"><span class="l" style="width:140px">${esc(label)}</span><span style="flex:1">${spark(vals,170,24,color)}</span><span class="v mono">${last}</span></div>`;}
+function trendsSection(){const t=DATA.trends||{};const vol=(t.volume||[]).map(x=>x.n),volIn=(t.volume||[]).map(x=>x.india);
+  const snaps=t.snapshots||[],fir=snaps.map(s=>s.firing),inx=snaps.map(s=>s.n_india_iocs);
+  if(vol.length<2)return"";
+  return `<div class="section"><div class="h"><span class="t">Trends</span><span class="pill">14 days</span></div>
+    ${sparkRow('article volume',vol,'#38bdf8')}${sparkRow('India-relevant',volIn,'#ff9356')}
+    ${snaps.length>1?sparkRow('firing indicators',fir,'#fb7185'):''}${snaps.length>1?sparkRow('india-nexus IOCs',inx,'#c678dd'):''}
+    <div class="dmeta">volume from published dates · firing/IOC trends accrue from snapshots (each refresh)</div></div>`;}
 function renderDetailed(){const maxm=Math.max(1,...(DATA.momentum||[]).map(m=>Math.abs(m.delta)));
   const maxc=Math.max(1,...(DATA.coverage||[]).map(c=>c.n)),maxs=Math.max(1,...(DATA.sectors||[]).map(s=>s.count));
   const secOpts='<option value="">all sectors</option>'+(DATA.sectors||[]).map(s=>`<option value="${esc(s.key)}" ${s.key===SF?'selected':''}>${esc(s.label)} (${s.count})</option>`).join("");
@@ -194,6 +208,7 @@ function renderDetailed(){const maxm=Math.max(1,...(DATA.momentum||[]).map(m=>Ma
         <input data-action="search" id="q" placeholder="filter headlines (/)" value="${esc(Q)}"></div>
       <table><thead><tr><th>Pri</th><th>Age</th><th>Sector</th><th>Source</th><th>Headline</th></tr></thead><tbody id="rows"></tbody></table></div>
       <div><div class="section"><div class="h"><span class="t">Momentum</span><span class="pill">48h</span></div>${(DATA.momentum||[]).map(m=>momItem(m,maxm)).join("")}</div>
+        ${trendsSection()}
         <div class="section"><div class="h"><span class="t">Coverage spread</span><span class="pill">bias</span></div>
           ${(DATA.coverage||[]).map(c=>`<div class="rw"><span class="l">${esc(c.cluster)}</span><span class="b"><i style="width:${Math.round(c.n/maxc*100)}%"></i></span><span class="v mono">${c.n}</span></div>`).join("")}</div>
         <div class="section"><div class="h"><span class="t">Sectors</span></div>
