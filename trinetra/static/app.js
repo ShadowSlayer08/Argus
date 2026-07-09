@@ -36,6 +36,7 @@ function drawerArticle(a){const ents=(a.entities||[]).map(e=>`<span class="chip"
   return `<h3>${esc(a.title)}</h3><div class="dmeta"><span class="rel ${esc(a.reliability||'')}">${esc(a.reliability||'?')}</span>
    ${esc(a.source||'')} &middot; ${a.region==='india'?'India':'World'} &middot; priority ${(a.priority||0).toFixed(1)} &middot; ${age(a.ts)} ago</div>
    ${(a.sectors||[]).map(s=>`<span class="chip">${esc(s)}</span>`).join("")}
+   ${a.llm_translation?`<div class="dmeta">↳ translated from ${esc(a.llm_lang||'?')}</div><p>${esc(a.llm_translation)}</p>`:""}
    ${a.llm_summary?`<p>${esc(a.llm_summary)}</p>`:""}
    ${a.summary?`<p style="color:var(--dim);font-size:13px">${esc(a.summary)}</p>`:""}
    ${a.llm_stance?`<div class="dmeta">stance: ${esc(a.llm_stance)}${a.llm_bias?' &middot; '+esc(a.llm_bias):''}</div>`:""}

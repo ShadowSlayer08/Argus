@@ -456,6 +456,21 @@ def cmd_judge(args):
         conn.close()
 
 
+def cmd_translate(args):
+    conn = _need_db()
+    try:
+        from . import translate as tr
+        from .enrich_llm import available
+        if available(args.host) is None:
+            sys.exit(f"[translate] Ollama not reachable at {args.host}. Start it + pull a model.")
+        print(f"[translate] translating non-English items via {args.model} (local)...")
+        rep = tr.translate(conn, host=args.host, model=args.model, limit=args.limit)
+        print(f"[translate] translated {rep['translated']} | skipped {rep['skipped']} "
+              f"of {rep['candidates']} foreign candidates")
+    finally:
+        conn.close()
+
+
 def cmd_cluster(args):
     conn = _need_db()
     try:
@@ -667,6 +682,12 @@ def build_parser() -> argparse.ArgumentParser:
     pj.add_argument("--no-semantic", action="store_true", dest="no_semantic",
                     help="keyword-only evidence (disable bge-m3 semantic recall)")
     pj.set_defaults(func=cmd_judge)
+
+    ptr = sub.add_parser("translate", help="local-LLM translate non-English items to English")
+    ptr.add_argument("--model", default=DEFAULT_MODEL)
+    ptr.add_argument("--host", default=DEFAULT_HOST)
+    ptr.add_argument("--limit", type=int, help="max items this run")
+    ptr.set_defaults(func=cmd_translate)
 
     from . import cluster as _cl
     from .llm import load_config as _llm_cfg

@@ -91,6 +91,7 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
     has_judgments = _has_table(conn, "judgments")
     has_events = _has_table(conn, "events")
 
+    has_tr = _has_column(conn, "articles", "llm_translation")
     total = conn.execute("SELECT COUNT(*) c FROM articles").fetchone()["c"]
     proc = conn.execute("SELECT COUNT(*) c FROM articles WHERE processed=1").fetchone()["c"]
     india = conn.execute("SELECT COUNT(*) c FROM articles WHERE region='india'").fetchone()["c"]
@@ -117,6 +118,9 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
             item["llm_summary"] = r["llm_summary"] or ""
             item["llm_stance"] = r["llm_stance"] or ""
             item["llm_bias"] = r["llm_bias"] or ""
+        if has_tr and (r["llm_translation"] or ""):
+            item["llm_translation"] = r["llm_translation"]
+            item["llm_lang"] = r["llm_lang"] or "?"
         top.append(item)
 
     sec_counts: dict = {}

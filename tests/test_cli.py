@@ -6,7 +6,7 @@ from trinetra import cli
 
 _ARGVS = [
     ["init"], ["ingest"], ["enrich"], ["kev"], ["seed-demo"], ["brief"], ["serve"],
-    ["enrich-llm"], ["judge"], ["cluster"], ["ask", "a question"], ["ioc"], ["seed-ioc"],
+    ["enrich-llm"], ["judge"], ["translate"], ["cluster"], ["ask", "a question"], ["ioc"], ["seed-ioc"],
     ["geoip"], ["osint"], ["sources"], ["stats"], ["doctor"], ["digest"], ["alerts"],
     ["export"], ["prune"], ["reset"],
 ]
