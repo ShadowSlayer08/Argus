@@ -434,6 +434,21 @@ def cmd_enrich_llm(args):
         conn.close()
 
 
+def cmd_translate(args):
+    conn = _need_db()
+    try:
+        from . import translate as tr
+        from .enrich_llm import available
+        if available(args.host) is None:
+            sys.exit(f"[translate] Ollama not reachable at {args.host}. Start it + pull a model.")
+        print(f"[translate] translating non-English items via {args.model} (local)...")
+        rep = tr.translate(conn, host=args.host, model=args.model, limit=args.limit)
+        print(f"[translate] translated {rep['translated']} | skipped {rep['skipped']} "
+              f"of {rep['candidates']} non-English candidates")
+    finally:
+        conn.close()
+
+
 def cmd_judge(args):
     conn = _need_db()
     try:
@@ -452,21 +467,6 @@ def cmd_judge(args):
         sem = f" | +{rep['semantic_evidence']} semantic evidence" if rep.get("semantic_evidence") else ""
         print(f"[judge] wrote {rep['judged']} judgments | {rep['skipped']} skipped | "
               f"{rep['not_firing']} not firing{extra}{sem}")
-    finally:
-        conn.close()
-
-
-def cmd_translate(args):
-    conn = _need_db()
-    try:
-        from . import translate as tr
-        from .enrich_llm import available
-        if available(args.host) is None:
-            sys.exit(f"[translate] Ollama not reachable at {args.host}. Start it + pull a model.")
-        print(f"[translate] translating non-English items via {args.model} (local)...")
-        rep = tr.translate(conn, host=args.host, model=args.model, limit=args.limit)
-        print(f"[translate] translated {rep['translated']} | skipped {rep['skipped']} "
-              f"of {rep['candidates']} foreign candidates")
     finally:
         conn.close()
 
@@ -603,16 +603,20 @@ def cmd_ask(args):
     conn = _need_db()
     try:
         from . import rag
-        print(f"[ask] retrieving + reasoning locally...")
-        r = rag.ask(conn, args.question, host=args.host, since=args.since)
+        if args.entity:
+            print(f"[ask] profiling entity '{args.entity}' locally...")
+            r = rag.ask_entity(conn, args.entity, host=args.host, since=args.since)
+        elif args.question:
+            print("[ask] retrieving + reasoning locally...")
+            r = rag.ask(conn, args.question, host=args.host, since=args.since)
+        else:
+            sys.exit("[ask] give a question, or --entity NAME")
         if r.get("error"):
             sys.exit(f"[ask] {r['error']}")
         print("\n" + (r.get("answer") or "(no answer)"))
-        srcs = r.get("sources", [])
-        if srcs:
-            print("\nsources:")
-            for s in srcs:
-                print(f"  [{s['n']}] {s['source']} ({s['grade']}) ~{s['sim']}  {s['title'][:62]}")
+        for s in r.get("sources", []) or []:
+            sim = f" ~{s['sim']}" if s.get("sim") is not None else ""
+            print(f"  [{s['n']}] {s['source']} ({s['grade']}){sim}  {s['title'][:62]}")
     finally:
         conn.close()
 
@@ -672,6 +676,12 @@ def build_parser() -> argparse.ArgumentParser:
     pl.add_argument("--force", action="store_true", help="re-summarize already-done rows")
     pl.set_defaults(func=cmd_enrich_llm)
 
+    pt = sub.add_parser("translate", help="local-LLM translation of non-English items to English")
+    pt.add_argument("--model", default=DEFAULT_MODEL)
+    pt.add_argument("--host", default=DEFAULT_HOST)
+    pt.add_argument("--limit", type=int, help="max items this run")
+    pt.set_defaults(func=cmd_translate)
+
     pj = sub.add_parser("judge", help="local LLM estimative judgments for firing indicators")
     pj.add_argument("--model", default=DEFAULT_MODEL)
     pj.add_argument("--host", default=DEFAULT_HOST)
@@ -682,12 +692,6 @@ def build_parser() -> argparse.ArgumentParser:
     pj.add_argument("--no-semantic", action="store_true", dest="no_semantic",
                     help="keyword-only evidence (disable bge-m3 semantic recall)")
     pj.set_defaults(func=cmd_judge)
-
-    ptr = sub.add_parser("translate", help="local-LLM translate non-English items to English")
-    ptr.add_argument("--model", default=DEFAULT_MODEL)
-    ptr.add_argument("--host", default=DEFAULT_HOST)
-    ptr.add_argument("--limit", type=int, help="max items this run")
-    ptr.set_defaults(func=cmd_translate)
 
     from . import cluster as _cl
     from .llm import load_config as _llm_cfg
@@ -705,8 +709,9 @@ def build_parser() -> argparse.ArgumentParser:
     pc.add_argument("--host", default=DEFAULT_HOST)
     pc.set_defaults(func=cmd_cluster)
 
-    pa = sub.add_parser("ask", help="ask the corpus a question (RAG: retrieve + grounded, cited answer)")
-    pa.add_argument("question", help="your question (quote it)")
+    pa = sub.add_parser("ask", help="ask the corpus (RAG) — a question, or --entity NAME for an entity profile")
+    pa.add_argument("question", nargs="?", help="your question (quote it)")
+    pa.add_argument("--entity", help="profile an entity (actor/org/malware/ASN) instead of a free question")
     pa.add_argument("--since", default=None, help="corpus window (default from config: 30d)")
     pa.add_argument("--host", default=DEFAULT_HOST)
     pa.set_defaults(func=cmd_ask)

@@ -94,3 +94,22 @@ def test_bad_since_window_is_clean_error(corpus, monkeypatch):
     _patch(monkeypatch, [1, 0, 0], "x")
     out = rag.ask(corpus, "q", since="garbage")
     assert out["answer"] is None and "bad time window" in out["error"]
+
+
+def test_ask_entity_grounds_and_cites(conn, monkeypatch):
+    ts = now_ts() - 3600
+    insert_article(conn, id=1, title="Lazarus targets Indian banks", summary="APT38 activity",
+                   source="The Record", reliability="A", ts=ts, link="https://r/1",
+                   entities=json.dumps({"actor": ["Lazarus"]}))
+    insert_article(conn, id=2, title="unrelated headline", ts=ts, entities="{}", link="https://r/2")
+    _patch(monkeypatch, [1, 0, 0], "Lazarus is a DPRK APT hitting Indian banks [1].")
+    out = rag.ask_entity(conn, "Lazarus")
+    assert out["answer"].startswith("Lazarus")
+    assert [s["source"] for s in out["sources"]] == ["The Record"]     # only the cited passage
+    assert out["retrieved"][0]["title"] == "Lazarus targets Indian banks"
+
+
+def test_ask_entity_no_mentions_refuses(conn, monkeypatch):
+    _patch(monkeypatch, [1, 0, 0], "should never be reached")
+    out = rag.ask_entity(conn, "NonexistentActor")
+    assert out["answer"] == rag.REFUSAL and out["sources"] == []

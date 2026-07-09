@@ -276,6 +276,7 @@ function drawerEntity(name){const g=DATA.graph||{nodes:[],edges:[]};
   const arts=(DATA.top||[]).filter(a=>(a.entities||[]).includes(name)).slice(0,12);
   const node=(g.nodes||[]).find(n=>n.id===name)||{};
   return `<h3>${esc(name)}</h3><div class="dmeta">${esc(node.type||'entity')} &middot; ${node.count||arts.length} articles &middot; ${links.length} connections</div>
+    <div style="margin:7px 0"><button class="btn" data-action="askentity" data-id="${esc(name)}">&#129504; Ask AI about ${esc(name)}</button></div><div id="entityai"></div>
     ${links.length?`<div class="h"><span class="t">Connected entities</span></div><div>${links.map(l=>`<span class="chip" data-action="entity" data-id="${esc(l.o)}" style="cursor:pointer">${esc(l.o)} &middot; ${l.w}</span>`).join(" ")}</div>`:""}
     <div class="h" style="margin-top:12px"><span class="t">Articles (${arts.length})</span></div>
     ${arts.map(a=>`<div class="evrow" data-action="article" data-link="${esc(a.link)}">
@@ -308,6 +309,9 @@ async function askSubmit(){const inp=document.getElementById("askq");if(!inp||AS
   try{const r=await fetch("/api/ask?q="+encodeURIComponent(ASKQ),{cache:"no-store"});ASKRES=await r.json();}
   catch(e){ASKRES={error:"request failed — is the server running?"};}
   ASKING=false;const b2=document.getElementById("askresult");if(b2)b2.innerHTML=askHtml(ASKRES);}
+async function askEntity(name){const box=document.getElementById("entityai");if(box)box.innerHTML='<div class="empty">profiling locally&hellip; (a few seconds)</div>';
+  try{const r=await fetch("/api/ask?entity="+encodeURIComponent(name),{cache:"no-store"});const j=await r.json();if(box)box.innerHTML=askHtml(j);}
+  catch(e){if(box)box.innerHTML='<div class="empty">request failed — is the server running?</div>';}}
 
 /* ---- threats view: IOC / malicious-infrastructure (abuse.ch, honest counts) ---- */
 function iocBar(rows,labelFn,max,flag){return (rows||[]).map(r=>
@@ -444,7 +448,8 @@ document.addEventListener("click",e=>{const el=e.target.closest("[data-action]")
   else if(a==="entity"){if(el.dataset.id)openDrawer(drawerEntity(el.dataset.id));}
   else if(a==="ioc"){const x=findIoc(el.dataset.ind);if(x)openDrawer(drawerIoc(x));}
   else if(a==="ask"){askSubmit();}
-  else if(a==="alertseen"){fetch("/api/alerts/seen",{cache:"no-store"}).finally(()=>fetchData());}});
+  else if(a==="alertseen"){fetch("/api/alerts/seen",{cache:"no-store"}).finally(()=>fetchData());}
+  else if(a==="askentity"){askEntity(el.dataset.id);}});
 document.addEventListener("change",e=>{const el=e.target.closest("[data-action]");if(!el)return;
   if(el.dataset.action==="since"){SINCE=el.value;writeHash();fetchData();}
   else if(el.dataset.action==="sector"){SF=el.value;renderRows();writeHash();}});

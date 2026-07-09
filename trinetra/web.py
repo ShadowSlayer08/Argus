@@ -256,12 +256,15 @@ class _Handler(BaseHTTPRequestHandler):
                     alerts.mark_seen(conn)
                     self._send(b'{"ok":true}', "application/json")
                 elif path == "/api/ask":
+                    from . import rag           # live retrieve+answer (local; may take seconds)
+                    ent = (qs.get("entity", [""])[0] or "").strip()[:120]
                     q = (qs.get("q", [""])[0] or "").strip()[:2000]   # cap before embed/prompt
-                    if not q:
-                        self._send(b'{"error":"empty question"}', "application/json")
-                    else:
-                        from . import rag       # live retrieve+answer (local; may take seconds)
+                    if ent:
+                        self._send(json.dumps(rag.ask_entity(conn, ent)).encode("utf-8"), "application/json")
+                    elif q:
                         self._send(json.dumps(rag.ask(conn, q)).encode("utf-8"), "application/json")
+                    else:
+                        self._send(b'{"error":"empty question"}', "application/json")
                 else:
                     self.send_error(404, "not found")
             finally:
