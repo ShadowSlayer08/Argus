@@ -196,6 +196,13 @@ function trendsSection(){const t=DATA.trends||{};const vol=(t.volume||[]).map(x=
     ${sparkRow('article volume',vol,'#38bdf8')}${sparkRow('India-relevant',volIn,'#ff9356')}
     ${snaps.length>1?sparkRow('firing indicators',fir,'#fb7185'):''}${snaps.length>1?sparkRow('india-nexus IOCs',inx,'#c678dd'):''}
     <div class="dmeta">volume from published dates · firing/IOC trends accrue from snapshots (each refresh)</div></div>`;}
+function sourceHealthSection(){const h=DATA.source_health;if(!h||!h.total)return"";
+  const pct=Math.round(h.producing/h.total*100);
+  const quiet=(h.quiet||[]).map(s=>`<span class="dchip muted">${esc(s.name)} <span class="age">${esc(s.cluster||'')}</span></span>`).join(" ");
+  return `<div class="section"><div class="h"><span class="t">Source health</span>
+    <span class="pill">${h.producing}/${h.total} producing (${h.days}d)</span></div>
+    <div class="rw"><span class="l" style="width:110px">feeds live</span><span class="b"><i style="width:${pct}%"></i></span><span class="v mono">${pct}%</span></div>
+    ${h.quiet_count?`<div class="dsub">Quiet (${h.quiet_count}) — no items in ${h.days}d · run <span class="kbd">sources --check</span> to ping</div><div class="dstat">${quiet}</div>`:'<div class="dmeta">all feeds producing</div>'}</div>`;}
 function renderDetailed(){const maxm=Math.max(1,...(DATA.momentum||[]).map(m=>Math.abs(m.delta)));
   const maxc=Math.max(1,...(DATA.coverage||[]).map(c=>c.n)),maxs=Math.max(1,...(DATA.sectors||[]).map(s=>s.count));
   const secOpts='<option value="">all sectors</option>'+(DATA.sectors||[]).map(s=>`<option value="${esc(s.key)}" ${s.key===SF?'selected':''}>${esc(s.label)} (${s.count})</option>`).join("");
@@ -209,7 +216,7 @@ function renderDetailed(){const maxm=Math.max(1,...(DATA.momentum||[]).map(m=>Ma
         <input data-action="search" id="q" placeholder="filter headlines (/)" value="${esc(Q)}"></div>
       <table><thead><tr><th>Pri</th><th>Age</th><th>Sector</th><th>Source</th><th>Headline</th></tr></thead><tbody id="rows"></tbody></table></div>
       <div><div class="section"><div class="h"><span class="t">Momentum</span><span class="pill">48h</span></div>${(DATA.momentum||[]).map(m=>momItem(m,maxm)).join("")}</div>
-        ${trendsSection()}
+        ${trendsSection()}${sourceHealthSection()}
         <div class="section"><div class="h"><span class="t">Coverage spread</span><span class="pill">bias</span></div>
           ${(DATA.coverage||[]).map(c=>`<div class="rw"><span class="l">${esc(c.cluster)}</span><span class="b"><i style="width:${Math.round(c.n/maxc*100)}%"></i></span><span class="v mono">${c.n}</span></div>`).join("")}</div>
         <div class="section"><div class="h"><span class="t">Sectors</span></div>

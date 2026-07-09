@@ -85,6 +85,23 @@ def daily_volume(conn, days=14):
     return [{"n": buckets[d][0], "india": buckets[d][1]} for d in range(start_day, today + 1)]
 
 
+def source_health(conn, days=7):
+    """Which RSS feeds have produced items lately — instant (no network ping).
+
+    A feed with 0 items in the window is 'quiet' (rotted, blocked, or just no news);
+    the live liveness probe is `sources --check`. Returns a compact summary.
+    """
+    cutoff = now_ts() - days * 86400
+    rows = conn.execute(
+        "SELECT s.name, s.cluster, COUNT(a.id) n "
+        "FROM sources s LEFT JOIN articles a ON a.source = s.name AND a.fetched_ts >= ? "
+        "WHERE s.feed IS NOT NULL AND s.feed != '' "
+        "GROUP BY s.id ORDER BY n ASC, s.name", (cutoff,)).fetchall()
+    quiet = [{"name": r["name"], "cluster": r["cluster"]} for r in rows if r["n"] == 0]
+    return {"total": len(rows), "producing": sum(1 for r in rows if r["n"] > 0),
+            "quiet": quiet[:20], "quiet_count": len(quiet), "days": days}
+
+
 def coverage_spread(conn, since="7d", sector=None, country=None, region=None):
     """How many articles each cluster contributes — the bias coverage-spread view.
 

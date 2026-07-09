@@ -52,6 +52,18 @@ def test_momentum_current_vs_previous_window(conn):
     assert m["cyber_india"]["delta"] == 1
 
 
+def test_source_health(conn):
+    conn.execute("INSERT INTO sources (name, feed, cluster) VALUES ('Live','http://l','x')")
+    conn.execute("INSERT INTO sources (name, feed, cluster) VALUES ('Quiet','http://d','x')")
+    conn.execute("INSERT INTO sources (name, feed, cluster) VALUES ('NoFeed',NULL,'x')")
+    conn.commit()
+    insert_article(conn, id=1, source="Live", ts=now_ts() - 3600)
+    h = analytics.source_health(conn, days=7)
+    assert h["total"] == 2                                  # NoFeed (no feed url) excluded
+    assert h["producing"] == 1
+    assert [s["name"] for s in h["quiet"]] == ["Quiet"]
+
+
 def test_daily_volume_buckets(conn):
     now = now_ts()
     insert_article(conn, id=1, ts=now - 3600, region="india")       # today
