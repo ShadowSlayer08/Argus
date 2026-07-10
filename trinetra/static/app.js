@@ -73,6 +73,9 @@ function drawerEvent(e){
       ${e.divergence?'&middot; <b style="color:var(--amber)">CONTESTED FRAMING</b>':'&middot; consensus framing'}
       ${e.divergence_basis==='insufficient-stance'?"&middot; <i>stance unrated (run enrich-llm)</i>":''}</div>
     ${fspread(e)}
+    ${e.judgment?`<div class="jud" style="margin:8px 0"><div class="top" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span class="wep ${WEPCLS[e.judgment.probability]||'p3'}">${esc(e.judgment.probability||'-')}</span>${cmeter(e.judgment.confidence)}
+      <span class="dmeta">estimative — event trajectory</span></div><p>${esc(e.judgment.text)}</p></div>`:''}
     <div class="h"><span class="t">Framing by source-cluster</span></div>${rows}
     <div class="h"><span class="t">Members (${(e.members||[]).length})</span></div>${mem||'<div class="empty">no members</div>'}
     <div class="dmeta" style="margin-top:10px">computed from local embeddings &middot; framing from stored stance &middot; never fabricated</div>`;}

@@ -163,6 +163,14 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
 
     events = cluster.events_payload(conn, since=since, labels=labels) if has_events else []
     events_meta = cluster.events_meta(conn) if has_events else {}
+    if events and _has_table(conn, "event_judgments"):        # attach estimative event judgments
+        ejmap = {r["event_id"]: {"probability": r["probability"], "confidence": r["confidence"],
+                                 "text": r["judgment"], "drivers": _safe_json(r["drivers"], [])}
+                 for r in conn.execute("SELECT event_id, probability, confidence, judgment, drivers "
+                                       "FROM event_judgments")}
+        for e in events:
+            if e["id"] in ejmap:
+                e["judgment"] = ejmap[e["id"]]
 
     has_iocs = _has_table(conn, "iocs")
     iocs = ingest_ioc.overview(conn, since=since) if has_iocs else None

@@ -471,6 +471,23 @@ def cmd_judge(args):
         conn.close()
 
 
+def cmd_judge_events(args):
+    conn = _need_db()
+    try:
+        from . import enrich_llm
+        if enrich_llm.available(args.host) is None:
+            sys.exit(f"[judge-events] Ollama not reachable at {args.host}. Start it + pull a model.")
+        print(f"[judge-events] estimative judgments per event via {args.model} (local)...")
+        rep = enrich_llm.judge_events(conn, host=args.host, model=args.model,
+                                      consensus=args.consensus, limit=args.limit)
+        if rep.get("note"):
+            print(f"[judge-events] {rep['note']}")
+        print(f"[judge-events] judged {rep['judged']} events | "
+              f"{rep['skipped']} skipped of {rep['candidates']}")
+    finally:
+        conn.close()
+
+
 def cmd_cluster(args):
     conn = _need_db()
     try:
@@ -692,6 +709,13 @@ def build_parser() -> argparse.ArgumentParser:
     pj.add_argument("--no-semantic", action="store_true", dest="no_semantic",
                     help="keyword-only evidence (disable bge-m3 semantic recall)")
     pj.set_defaults(func=cmd_judge)
+
+    pje = sub.add_parser("judge-events", help="local LLM estimative judgment per significant event")
+    pje.add_argument("--model", default=DEFAULT_MODEL)
+    pje.add_argument("--host", default=DEFAULT_HOST)
+    pje.add_argument("--consensus", action="store_true", help="run a 2nd reasoner and combine")
+    pje.add_argument("--limit", type=int, default=12, help="max events to judge")
+    pje.set_defaults(func=cmd_judge_events)
 
     from . import cluster as _cl
     from .llm import load_config as _llm_cfg
