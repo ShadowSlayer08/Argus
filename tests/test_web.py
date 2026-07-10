@@ -28,3 +28,22 @@ def test_safe_json():
     assert web._safe_json("[1,2]", []) == [1, 2]
     assert web._safe_json("not json", {"d": 1}) == {"d": 1}
     assert web._safe_json(None, []) == []
+
+
+def test_search_across_content(conn):
+    from trinetra import ingest_ioc
+    insert_article(conn, id=1, title="Lazarus hits Indian bank", summary="apt", region="india",
+                   ts=now_ts() - 3600, link="https://x/1")
+    insert_article(conn, id=2, title="unrelated rupee news", ts=now_ts() - 3600, link="https://x/2")
+    ingest_ioc.migrate(conn)
+    conn.execute("INSERT INTO iocs (indicator,ioc_type,threat,source,india_nexus,fetched_ts,tags) "
+                 "VALUES ('1.2.3.4','ip','Lazarus RAT','feodo',0,?,'[]')", (now_ts(),))
+    conn.commit()
+    r = web.search(conn, "Lazarus")
+    assert [a["title"] for a in r["articles"]] == ["Lazarus hits Indian bank"]
+    assert r["iocs"] and r["iocs"][0]["threat"] == "Lazarus RAT"
+
+
+def test_search_too_short_returns_empty(conn):
+    r = web.search(conn, "a")
+    assert r["articles"] == [] and r["iocs"] == [] and r["events"] == []

@@ -322,6 +322,20 @@ async function askSubmit(){const inp=document.getElementById("askq");if(!inp||AS
 async function askEntity(name){const box=document.getElementById("entityai");if(box)box.innerHTML='<div class="empty">profiling locally&hellip; (a few seconds)</div>';
   try{const r=await fetch("/api/ask?entity="+encodeURIComponent(name),{cache:"no-store"});const j=await r.json();if(box)box.innerHTML=askHtml(j);}
   catch(e){if(box)box.innerHTML='<div class="empty">request failed — is the server running?</div>';}}
+async function doSearch(q){q=(q||"").trim();if(q.length<2)return;openDrawer('<div class="empty">searching&hellip;</div>');
+  try{const r=await fetch("/api/search?q="+encodeURIComponent(q),{cache:"no-store"});openDrawer(searchDrawer(await r.json()));}
+  catch(e){openDrawer('<div class="empty">search failed — is the server running?</div>');}}
+function searchDrawer(j){
+  const a=(j.articles||[]).map(x=>`<div class="evrow"><span class="pri mono">${(x.priority||0).toFixed(0)}</span>
+    <span><a href="${esc(safeUrl(x.link))}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>
+    <div class="dmeta">${esc(x.source||'')}${x.region==='india'?' &middot; India':''}</div></span></div>`).join("");
+  const io=(j.iocs||[]).map(x=>`<div class="evrow"><span class="rel B">${esc(x.ioc_type)}</span>
+    <span class="mono" style="word-break:break-all">${esc(x.indicator)} <span class="age">${esc(x.threat||'')}${x.india_nexus?' &middot; india-nexus':''}</span></span></div>`).join("");
+  const ev=(j.events||[]).map(x=>`<div class="evrow" data-action="event" data-id="${esc(x.id)}"><span>&#11041; ${esc(x.title)} <span class="age">(${x.size} src)</span></span></div>`).join("");
+  return `<h3>Search &middot; "${esc(j.q||'')}"</h3>
+    <div class="h"><span class="t">Articles</span><span class="pill">${(j.articles||[]).length}</span></div>${a||'<div class="empty">none</div>'}
+    <div class="h"><span class="t">IOCs</span><span class="pill">${(j.iocs||[]).length}</span></div>${io||'<div class="empty">none</div>'}
+    <div class="h"><span class="t">Events</span><span class="pill">${(j.events||[]).length}</span></div>${ev||'<div class="empty">none</div>'}`;}
 
 /* ---- threats view: IOC / malicious-infrastructure (abuse.ch, honest counts) ---- */
 function iocBar(rows,labelFn,max,flag){return (rows||[]).map(r=>
@@ -470,6 +484,7 @@ document.getElementById("overlay").addEventListener("click",closeDrawer);
 document.getElementById("drawerx").addEventListener("click",closeDrawer);
 document.addEventListener("keydown",e=>{
   if(e.target.id==="askq"&&e.key==="Enter"){askSubmit();return;}
+  if(e.target.id==="gsearch"&&e.key==="Enter"){doSearch(e.target.value);return;}
   if(e.target.tagName==="INPUT")return;
   if(e.key==="Escape")closeDrawer();
   else if(e.key==="c")setView("commander");

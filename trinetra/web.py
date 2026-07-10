@@ -213,6 +213,34 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
     }
 
 
+def search(conn: sqlite3.Connection, q: str, limit: int = 8) -> dict:
+    """Global search across articles + IOCs + events. Cheap LIKE match, capped."""
+    q = (q or "").strip()[:100]
+    if len(q) < 2:
+        return {"q": q, "articles": [], "iocs": [], "events": []}
+    like = f"%{q}%"
+    articles = [{"title": r["title"], "link": r["link"], "source": r["source"],
+                 "region": r["region"], "priority": round(r["priority"] or 0, 1)}
+                for r in conn.execute(
+                    "SELECT title,link,source,region,priority FROM articles "
+                    "WHERE processed=1 AND (title LIKE ? OR summary LIKE ?) "
+                    "ORDER BY priority DESC LIMIT ?", (like, like, limit))]
+    iocs = []
+    if _has_table(conn, "iocs"):
+        iocs = [{"indicator": r["indicator"], "ioc_type": r["ioc_type"], "threat": r["threat"],
+                 "country": r["country"], "india_nexus": r["india_nexus"]}
+                for r in conn.execute(
+                    "SELECT indicator,ioc_type,threat,country,india_nexus FROM iocs "
+                    "WHERE indicator LIKE ? OR threat LIKE ? LIMIT ?", (like, like, limit))]
+    events = []
+    if _has_table(conn, "events"):
+        events = [{"id": r["id"], "title": r["title"], "size": r["size"]}
+                  for r in conn.execute(
+                      "SELECT id,title,size FROM events WHERE title LIKE ? "
+                      "ORDER BY top_priority DESC LIMIT ?", (like, limit))]
+    return {"q": q, "articles": articles, "iocs": iocs, "events": events}
+
+
 def _index_html() -> str:
     return (STATIC_DIR / "index.html").read_text(encoding="utf-8")
 
@@ -264,6 +292,9 @@ class _Handler(BaseHTTPRequestHandler):
                 elif path == "/api/alerts/seen":
                     alerts.mark_seen(conn)
                     self._send(b'{"ok":true}', "application/json")
+                elif path == "/api/search":
+                    sq = (qs.get("q", [""])[0] or "").strip()[:100]
+                    self._send(json.dumps(search(conn, sq)).encode("utf-8"), "application/json")
                 elif path == "/api/ask":
                     from . import rag           # live retrieve+answer (local; may take seconds)
                     ent = (qs.get("entity", [""])[0] or "").strip()[:120]
