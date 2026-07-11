@@ -36,20 +36,39 @@ ingest / kev  ->  enrich  ->  analytics  ->  brief
 ```
 Module map (`trinetra/`):
 - `config.py`     — YAML loaders + `DB_PATH`. All config lives in `config/*.yaml`.
-- `db.py`         — schema, `connect()`, `init()`, `sync_sources()`. SQLite, row_factory.
+- `db.py`         — schema, `connect()`, `init()`, `sync_sources()`, `prune()`. SQLite, row_factory.
 - `ingest.py`     — RSS via `feedparser`; dedupe on `articles.link` (UNIQUE).
 - `ingest_json.py`— CISA KEV JSON fetcher (CISA killed RSS May 2025).
+- `ingest_ioc.py` / `collect_osint.py` — abuse.ch/OpenPhish/etc. IOC feeds / HN+GDELT+GitHub-advisory OSINT.
+- `geoip.py`      — offline IP→country (free dbip CSV, bisect lookup); fills the map + india-nexus.
 - `enrich.py`     — multi-label sector classify, India-relevance, entity gazetteer,
                     region, priority. Honors `processed` flag.
+- `enrich_llm.py` — LLM summaries/stance + estimative judgments (WEP + consensus + event judgments).
 - `analytics.py`  — `top_articles`, `coverage_spread` (bias), `momentum` (deltas),
-                    `firing_indicators` (I&W).
+                    `firing_indicators` (I&W), `daily_volume`, `source_health`.
+- `cluster.py` / `correlate.py` — event clustering (embeddings) / entity+IOC correlation graph.
+- `rag.py`        — grounded, cited RAG: `ask` (corpus Q&A) + `ask_entity` (actor profile).
+- `translate.py`  — local-LLM translation of non-English items.
+- `alerts.py`     — tripwire alerts (firing indicators / contested events) + desktop toast.
+- `digest.py`     — "what changed" vs the last run; drives the snapshots/trends series.
+- `report.py`     — INTSUM export to Markdown/HTML (`reports/`).
+- `notes.py`      — analyst annotations (local notes/pins on any item).
 - `brief.py`      — `commander()` + `detailed()`, rendered with `rich`.
+- `web.py`        — stdlib HTTP dashboard: `collect()` payload, `do_GET`/`do_POST`, `search()`.
+- `llm.py`        — thin re-export shim over the `cyberbrain/` package (back-compat).
 - `cli.py`        — argparse subcommands; each maps to a `cmd_*` handler.
+
+`cyberbrain/` (portable, importable + `python -m cyberbrain` CLI): `brain.py`
+(local-only fail-soft Ollama client + `cyber()` task router), `vectors.py`
+(`VectorStore`/`retrieve`/cosine), `rag.py` (grounded `answer`), `cli.py`. The
+shared "brain" for every cyber tool; config in `config/llm.yaml`.
 
 Config (`config/`):
 - `feeds.yaml`      — ~50 sources. Each: name, feed (or null), country, cluster, reliability(A–F).
+- `ioc.yaml`        — IOC/threat-infra feed definitions (abuse.ch, OpenPhish, blocklist.de, …).
 - `sectors.yaml`    — sector taxonomy + weighted keywords + india_relevance + entity gazetteer.
 - `indicators.yaml` — Indicators & Warning watchlist (the future-projection scaffold).
+- `llm.yaml`        — the brain: host/model/embed_model, per-task budgets, and workload `profiles:`.
 
 ## Scoring model
 `priority = sector_weight × (1 + india_relevance_bonus) × recency_decay`
@@ -93,17 +112,18 @@ CLI-first, modular Python, `argparse` flag interfaces, stdlib + minimal deps
 - State-media feeds (Global Times, TASS) may be geo-blocked from India.
 
 ## Backlog (priority order)
-1. **`enrich_llm.py` — Ollama layer** (local, RTX 5070). Per-article summary,
-   stance/bias detection, and the estimative judgment for firing indicators
-   (confidence band + WEP language). POST to `http://localhost:11434/api/generate`.
-   Highest leverage: turns ~50 feeds from noise into a readable judgment.
-2. **Event clustering** (embeddings) — collapse N outlets/one story into one
-   event; enables true cross-cluster framing comparison (vs v1 entity spread).
-3. **Correlation graph** — entity co-occurrence as edges. The "all connected" layer.
-4. **IOC enrichment layer** — abuse.ch (ThreatFox/URLhaus JSON), OTX, GreyNoise.
-   Indicator feeds (IPs/hashes), separate from the headline brief.
-5. **CERT-In scraper** — https://www.cert-in.org.in/ (no RSS).
-6. **Scheduling** — systemd timer / cron for unattended `ingest` + `kev`.
-7. **Export** — daily INTSUM to PDF/HTML; optional local web viewer.
+
+Shipped since v1 (do NOT re-implement): the Ollama layer (`enrich_llm` — summaries,
+stance, WEP judgments + cross-model consensus + per-event judgments), event
+clustering + correlation graph, the IOC/OSINT + GeoIP layers, RAG (`ask` +
+entity), translation, alerts, "what changed" digest + trends, INTSUM export,
+analyst annotations, global search, and the portable `cyberbrain` package + its
+standalone CLI. See the module map above.
+
+Remaining:
+1. **CERT-In scraper** — https://www.cert-in.org.in/ (no RSS; needs a scraper).
+2. **Scheduling** — systemd timer / cron / Task Scheduler for unattended
+   `ingest` + `kev` + `ioc` (the `serve --auto N` loop covers the live-server case).
+3. **PDF export** — `report.py` does Markdown/HTML; PDF is still open.
 
 All offensive/intel framing is for authorized, defensive, personal-analysis use.

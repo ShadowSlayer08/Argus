@@ -12,7 +12,7 @@ API keys, no telemetry** — local is the entire point (OPSEC for intel work).
   news / KEV / IOC  ->  enrich  ->  analytics  ->  brief / serve
    RSS · JSON · txt    classify,    bias spread,   commander / detailed
                        score,       momentum,      + web dashboard
-                       geolocate    I&W firing     (5 views)
+                       geolocate    I&W firing     (6 views)
 ```
 
 ## Quick start
@@ -50,22 +50,36 @@ python trinetra.py doctor                  # config · DB · Ollama · GeoIP · 
 | `osint [--source hackernews\|gdelt]` | News OSINT beyond RSS — Hacker News + GDELT global media (key-free). |
 | `geoip [--fetch]` | Offline-geolocate IP indicators → country (fills the map + india-nexus). |
 | `enrich-llm` / `judge` / `cluster` | Local-LLM summaries+stance / estimative judgments (WEP) / event clustering. |
-| `ask "question"` | RAG over the corpus — grounded, cited, refuses when evidence is thin. |
+| `judge-events` | Estimative judgment (WEP + confidence) per clustered event, cross-model consensus. |
+| `translate` | Local-LLM translation of non-English items (CN/RU/PK/Hindi) into English. |
+| `ask "question" [--entity NAME]` | RAG over the corpus — grounded, cited, refuses when evidence is thin. `--entity` profiles one actor/org. |
+| `digest` | "What changed" snapshot vs the previous run (also the trends time-series). |
+| `alerts [--check]` | Tripwire alerts: newly-firing indicators + contested-framing events (desktop toast). |
+| `export [--fmt md\|html\|both]` | Write the analyst INTSUM to `reports/` as Markdown / HTML. |
+| `note --add TEXT --on TARGET [--pin]` | Analyst annotations — pin/note any article, event, IOC, or entity. |
+| `prune [--days N]` | Retention: delete articles older than N days, then VACUUM. |
 | `brief --mode commander\|detailed --since 7d` | Terminal INTSUM (BLUF single-screen, or full analyst brief). |
 | `sources [--check]` | List sources, or ping every feed for liveness. |
 | `doctor [--feeds]` | One-shot system health check. |
-| `stats` / `reset` | Counts by sector/region/cluster / wipe data (keep config). |
+| `stats` / `reset` | Counts by sector/region/cluster / wipe data (keep config + annotations). |
 | `seed-demo` / `seed-ioc` | Offline synthetic data to exercise the pipeline with no internet. |
 
-## Dashboard (5 views)
+## Dashboard (6 views)
 
-- **Commander** — single-screen BLUF: firing indicators, top items, momentum.
-- **Detailed** — full per-sector INTSUM + estimative judgments + bias spread.
-- **Events** — clustered "N outlets → one story" with cross-spectrum framing spread.
+- **Commander** — single-screen BLUF: firing indicators, active alerts, "what
+  changed", top items, momentum.
+- **Detailed** — full per-sector INTSUM + estimative judgments + bias spread +
+  volume/firing trend sparklines + source-health.
+- **Events** — clustered "N outlets → one story" with cross-spectrum framing
+  spread and per-event estimative judgments.
 - **Graph** — entity correlation, overlaid with the IOC layer (malware ↔ country ↔ ASN).
 - **Threats** — an animated **India attack map** (inbound/outbound infrastructure),
   hosting choropleth, and ranked country / ASN / malware tables.
 - **Ask** — RAG box: grounded, cited answers over the local corpus.
+
+Across all views: a **global search** box (articles + IOCs + events) and
+**analyst annotations** — pin/note any item in its drawer; notes badge the item
+and persist locally (kept across `reset`).
 
 ## Architecture
 
@@ -78,7 +92,22 @@ python trinetra.py doctor                  # config · DB · Ollama · GeoIP · 
 `cyberbrain/` — the **portable local-LLM brain**, lifted out so any cyber tool can
 reuse it: `from cyberbrain import cyber, VectorStore, retrieve, answer`. Local-only,
 fail-soft, task-routed over the model fleet. Point another project at its own
-config with `CYBERBRAIN_CONFIG=/path/to/llm.yaml`.
+config with `CYBERBRAIN_CONFIG=/path/to/llm.yaml`. (`trinetra/llm.py` is now a thin
+re-export shim over this package.)
+
+It also runs **standalone at the shell** — the same brain without TRINETRA:
+
+```bash
+python -m cyberbrain health                       # is the local model up?
+python -m cyberbrain models                        # installed fleet
+python -m cyberbrain gen "one-line TTP for T1566" --profile fast
+python -m cyberbrain ask "who was targeted?" --file passages.txt   # grounded + cited
+python -m cyberbrain embed "credential phishing"   # 1024-dim vector (bge-m3)
+python -m cyberbrain similar "phishing" --file iocs.txt -k 5        # cosine ranking
+```
+
+`--config` / `CYBERBRAIN_CONFIG` picks the model config; `--host` is guarded to
+loopback; an unreachable brain exits non-zero with a message, never a traceback.
 
 `config/` — **everything is data, not code**: add a source by editing
 `feeds.yaml` / `ioc.yaml`, a sector in `sectors.yaml`, an indicator in
@@ -96,7 +125,7 @@ config with `CYBERBRAIN_CONFIG=/path/to/llm.yaml`.
 ## Testing
 
 ```bash
-pip install -e ".[dev]" && pytest -q      # 82 tests, model mocked, no network
+pip install -e ".[dev]" && pytest -q      # 175 tests, model mocked, no network
 ```
 
 All offensive/intel framing is for authorized, defensive, personal-analysis use.
