@@ -4,7 +4,7 @@ let VIEW="commander", SINCE=(DATA.since||"7d"), AUTO=true, TIMER=null;
 let RF="all", SF="", Q="", EVDIV=false, lastFetch=Date.now(), online=true, HEALTH={};
 let ASKQ="", ASKRES=null, ASKING=false;
 
-const esc=s=>(s==null?"":String(s)).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc=s=>(s==null?"":String(s)).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const safeUrl=u=>/^https?:\/\//i.test(u||"")?u:"#";
 const now=()=>Math.floor(Date.now()/1000);
 function ago(ts){if(!ts)return"never";let s=Math.max(0,now()-ts);

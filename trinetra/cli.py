@@ -284,7 +284,10 @@ def cmd_note(args):
     conn = _need_db()
     try:
         from . import notes
-        if args.add:
+        if args.delete:
+            notes.delete(conn, args.delete)
+            print(f"[note] deleted #{args.delete}")
+        elif args.add:
             if not args.on:
                 sys.exit("[note] --on TARGET is required with --add")
             nid = notes.add(conn, args.on, args.add, pinned=args.pin)
@@ -811,6 +814,7 @@ def build_parser() -> argparse.ArgumentParser:
     pn.add_argument("--add", metavar="TEXT", help="the note text")
     pn.add_argument("--on", metavar="TARGET", help="target key (article link / event:ID / ioc:IND / entity:NAME)")
     pn.add_argument("--pin", action="store_true", help="pin the note")
+    pn.add_argument("--delete", type=int, metavar="ID", help="delete an annotation by id")
     pn.add_argument("--limit", type=int, default=30)
     pn.set_defaults(func=cmd_note)
 
