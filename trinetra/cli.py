@@ -280,12 +280,32 @@ def cmd_export(args):
         conn.close()
 
 
+def cmd_note(args):
+    conn = _need_db()
+    try:
+        from . import notes
+        if args.add:
+            if not args.on:
+                sys.exit("[note] --on TARGET is required with --add")
+            nid = notes.add(conn, args.on, args.add, pinned=args.pin)
+            print(f"[note] added #{nid} on {args.on}" if nid else "[note] nothing added (empty)")
+        else:
+            rows = notes.recent(conn, limit=args.limit)
+            print(f"[note] {len(rows)} annotation(s):")
+            for n in rows:
+                pin = "[pin] " if n["pinned"] else ""
+                print(f"  #{n['id']} {pin}{n['target'][:44]} :: {n['note'][:56]}")
+    finally:
+        conn.close()
+
+
 def cmd_reset(args):
     conn = _need_db()
     try:
         n = conn.execute("SELECT COUNT(*) c FROM articles").fetchone()["c"]
         conn.execute("DELETE FROM articles")
-        for t in ("article_vectors", "events", "judgments", "iocs", "snapshots", "alerts"):  # derived/fetched (no FK)
+        # derived/fetched tables (no FK). annotations are NOT here — user-authored, kept across reset.
+        for t in ("article_vectors", "events", "judgments", "iocs", "snapshots", "alerts"):
             try:
                 conn.execute(f"DELETE FROM {t}")
             except sqlite3.OperationalError:
@@ -787,6 +807,13 @@ def build_parser() -> argparse.ArgumentParser:
     pex.add_argument("--out", default="reports", help="output directory (default: reports/)")
     pex.add_argument("--since", default="7d")
     pex.set_defaults(func=cmd_export)
+    pn = sub.add_parser("note", help="analyst annotations — add a note/pin to an item, or list them")
+    pn.add_argument("--add", metavar="TEXT", help="the note text")
+    pn.add_argument("--on", metavar="TARGET", help="target key (article link / event:ID / ioc:IND / entity:NAME)")
+    pn.add_argument("--pin", action="store_true", help="pin the note")
+    pn.add_argument("--limit", type=int, default=30)
+    pn.set_defaults(func=cmd_note)
+
     ppr = sub.add_parser("prune", help="retention: delete articles older than N days + VACUUM")
     ppr.add_argument("--days", type=int, default=90, help="keep articles newer than this (default 90)")
     ppr.add_argument("--no-vacuum", action="store_true", help="skip VACUUM")

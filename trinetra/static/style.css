@@ -124,6 +124,12 @@ footer{color:var(--faint);font-size:11px;margin-top:22px;border-top:1px solid va
 #drawer .x{position:absolute;top:14px;right:16px;font-size:20px;color:var(--dim);cursor:pointer;background:none;border:0}
 .dmeta{color:var(--faint);font-size:12px;margin-bottom:14px}
 .dbtn{display:inline-block;margin-top:6px;background:#0b1320;border:1px solid var(--line);color:var(--cyan);border-radius:8px;padding:8px 14px;font-size:13px}
+.notes{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.notes .drow{color:#cdd9ea;padding:4px 0;white-space:normal;word-break:break-word}
+.noterow{display:flex;gap:7px;margin-top:8px}
+.noterow input{flex:1;background:#0b1320;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 10px;font-size:12.5px}
+.noterow input:focus{outline:none;border-color:#2a3e57}
+.ndot{font-size:11px;opacity:.85;margin-left:3px;vertical-align:middle}
 .evrow{display:flex;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid #121b29;font-size:13px}
 .evrow .rel{flex:none}
 #loading{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:60;color:var(--dim);font-size:13px;letter-spacing:1px}

@@ -41,7 +41,8 @@ function drawerArticle(a){const ents=(a.entities||[]).map(e=>`<span class="chip"
    ${a.summary?`<p style="color:var(--dim);font-size:13px">${esc(a.summary)}</p>`:""}
    ${a.llm_stance?`<div class="dmeta">stance: ${esc(a.llm_stance)}${a.llm_bias?' &middot; '+esc(a.llm_bias):''}</div>`:""}
    ${ents?`<div style="margin-top:8px">${ents}</div>`:""}
-   <div><a class="dbtn" href="${esc(safeUrl(a.link))}" target="_blank" rel="noopener noreferrer">Open source &#8599;</a></div>`;}
+   <div><a class="dbtn" href="${esc(safeUrl(a.link))}" target="_blank" rel="noopener noreferrer">Open source &#8599;</a></div>
+   ${noteBlock(a.link)}`;}
 function drawerIndicator(i){return `<h3>${esc(i.name)}</h3>
    <div class="dmeta">${i.firing?'<b style="color:var(--red)">FIRING</b> &middot; ':''}${i.hits}/${i.threshold} hits in window &middot; sector ${esc(i.sector||'-')}</div>
    <div class="h"><span class="t">Evidence (${(i.evidence||[]).length})</span></div>${evList(i.evidence)}`;}
@@ -78,7 +79,8 @@ function drawerEvent(e){
       <span class="dmeta">estimative — event trajectory</span></div><p>${esc(e.judgment.text)}</p></div>`:''}
     <div class="h"><span class="t">Framing by source-cluster</span></div>${rows}
     <div class="h"><span class="t">Members (${(e.members||[]).length})</span></div>${mem||'<div class="empty">no members</div>'}
-    <div class="dmeta" style="margin-top:10px">computed from local embeddings &middot; framing from stored stance &middot; never fabricated</div>`;}
+    <div class="dmeta" style="margin-top:10px">computed from local embeddings &middot; framing from stored stance &middot; never fabricated</div>
+    ${noteBlock("event:"+e.id)}`;}
 
 /* ---- rows / cards ---- */
 function articleRow(a){const sum=a.llm_summary||a.summary||"", stance=a.llm_stance?`<span class="chip s">${esc(a.llm_stance)}</span>`:"";
@@ -88,7 +90,7 @@ function articleRow(a){const sum=a.llm_summary||a.summary||"", stance=a.llm_stan
     <td>${(a.sectors||[]).slice(0,2).map(s=>`<span class="chip">${esc(s)}</span>`).join("")}</td>
     <td><span class="rel ${esc(a.reliability||'')}">${esc(a.reliability||'?')}</span> <span class="age">${esc(a.source||'')}</span></td>
     <td><span class="badge ${a.region==='india'?'in':'wo'}">${a.region==='india'?'IN':'WO'}</span>
-      <a href="${esc(safeUrl(a.link))}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>
+      <a href="${esc(safeUrl(a.link))}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a>${noteDot(a.link)}
       ${sum?`<div class="sum">${esc(sum.slice(0,150))} ${stance}${ents}</div>`:(ents?`<div class="sum">${ents}</div>`:"")}</td></tr>`;}
 function filtered(){return (DATA.top||[]).filter(a=>{
   if(RF!=="all"&&a.region!==RF)return false;
@@ -122,7 +124,7 @@ function clusterChips(e){return (e.source_clusters||[]).map(c=>
   `<span class="cl st-${stKey(c.dominant)}">${esc(c.cluster)} <b>${c.n}</b>
     <span class="rel ${esc(c.reliability||'')}">${esc(c.reliability||'?')}</span></span>`).join("");}
 function eventCard(e){return `<div class="evcard ${e.divergence?'diverge':''}" data-action="event" data-id="${esc(e.id)}">
-    <div class="evtop"><div class="evttl">${esc(e.title)}</div><span class="pri mono">${(e.top_priority||0).toFixed(1)}</span></div>
+    <div class="evtop"><div class="evttl">${esc(e.title)}${noteDot("event:"+e.id)}</div><span class="pri mono">${(e.top_priority||0).toFixed(1)}</span></div>
     <div class="evchips"><span class="chip">&#11041; ${e.size} source${e.size!==1?'s':''}</span>
       <span class="chip">${e.n_clusters} cluster${e.n_clusters!==1?'s':''}</span>
       ${(e.sectors||[]).slice(0,2).map(s=>`<span class="chip s">${esc(s)}</span>`).join("")}
@@ -291,7 +293,8 @@ function drawerEntity(name){const g=DATA.graph||{nodes:[],edges:[]};
     <div class="h" style="margin-top:12px"><span class="t">Articles (${arts.length})</span></div>
     ${arts.map(a=>`<div class="evrow" data-action="article" data-link="${esc(a.link)}">
       <span class="rel ${esc(a.reliability||'')}">${esc(a.reliability||'?')}</span>
-      <span><a href="${esc(safeUrl(a.link))}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a></span></div>`).join("")||'<div class="empty">no articles in window</div>'}`;}
+      <span><a href="${esc(safeUrl(a.link))}" target="_blank" rel="noopener noreferrer">${esc(a.title)}</a></span></div>`).join("")||'<div class="empty">no articles in window</div>'}
+    ${noteBlock("entity:"+name)}`;}
 
 /* ---- ask the corpus (RAG) ---- */
 function askHtml(r){
@@ -337,6 +340,26 @@ function searchDrawer(j){
     <div class="h"><span class="t">IOCs</span><span class="pill">${(j.iocs||[]).length}</span></div>${io||'<div class="empty">none</div>'}
     <div class="h"><span class="t">Events</span><span class="pill">${(j.events||[]).length}</span></div>${ev||'<div class="empty">none</div>'}`;}
 
+/* ---- analyst annotations (local notes / pins) ---- */
+function notesFor(target){return (DATA.annotations||{})[target]||[];}
+function noteDot(target){return notesFor(target).length?' <span class="ndot" title="has analyst notes">&#128221;</span>':'';}
+function noteItems(list){return (list||[]).map(n=>`<div class="drow">${n.pinned?'<span class="dchip">PIN</span> ':''}${esc(n.note)}</div>`).join("")||'<div class="empty">no notes yet</div>';}
+function noteBlock(target){const list=notesFor(target);
+  return `<div class="notes"><div class="h"><span class="t">Analyst notes</span>${list.length?`<span class="pill">${list.length}</span>`:''}</div>
+    <div id="notelist">${noteItems(list)}</div>
+    <div class="noterow"><input id="noteinput" data-action="noteinput" placeholder="add a note&hellip; (Enter)" maxlength="1000">
+      <button class="btn" data-action="notesave" data-target="${esc(target)}">Add</button></div></div>`;}
+async function saveNote(target){const inp=document.getElementById("noteinput");if(!inp)return;
+  const v=inp.value.trim();if(!v||inp.disabled)return;inp.disabled=true;
+  try{const r=await fetch("/api/annotate",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({target:target,note:v})});
+    const j=await r.json();
+    if(j&&j.ok){if(!DATA.annotations)DATA.annotations={};
+      const list=DATA.annotations[target]=DATA.annotations[target]||[];list.unshift({note:v,pinned:false});
+      const box=document.getElementById("notelist");if(box)box.innerHTML=noteItems(list);inp.value="";}}
+  catch(e){}
+  inp.disabled=false;inp.focus();}
+
 /* ---- threats view: IOC / malicious-infrastructure (abuse.ch, honest counts) ---- */
 function iocBar(rows,labelFn,max,flag){return (rows||[]).map(r=>
   `<div class="rw"><span class="l" style="width:220px">${labelFn(r)}</span>
@@ -349,7 +372,8 @@ function drawerIoc(r){return `<h3 style="word-break:break-all">${esc(r.indicator
    ${r.confidence!=null?`<div class="dmeta">feed confidence: ${esc(r.confidence)}</div>`:''}
    <div class="dmeta">last seen ${age(r.last_seen_ts)} ago &middot; flagged india-nexus (hosting geo IN or gazetteer ASN)</div>
    ${(r.tags||[]).length?`<div style="margin-top:8px">${r.tags.map(t=>`<span class="chip">${esc(t)}</span>`).join("")}</div>`:''}
-   <div class="dmeta" style="margin-top:10px">abuse.ch ${esc(r.source)} &middot; hosting infrastructure, not a named victim &middot; observed counts, never fabricated</div>`;}
+   <div class="dmeta" style="margin-top:10px">abuse.ch ${esc(r.source)} &middot; hosting infrastructure, not a named victim &middot; observed counts, never fabricated</div>
+   ${noteBlock("ioc:"+r.indicator)}`;}
 /* offline world map: Natural Earth borders (static asset) projected equirectangular */
 let _WORLD=null,_WORLDREQ=false;
 function _loadWorld(){if(_WORLD||_WORLDREQ)return;_WORLDREQ=true;
@@ -473,7 +497,8 @@ document.addEventListener("click",e=>{const el=e.target.closest("[data-action]")
   else if(a==="ioc"){const x=findIoc(el.dataset.ind);if(x)openDrawer(drawerIoc(x));}
   else if(a==="ask"){askSubmit();}
   else if(a==="alertseen"){fetch("/api/alerts/seen",{cache:"no-store"}).finally(()=>fetchData());}
-  else if(a==="askentity"){askEntity(el.dataset.id);}});
+  else if(a==="askentity"){askEntity(el.dataset.id);}
+  else if(a==="notesave"){saveNote(el.dataset.target);}});
 document.addEventListener("change",e=>{const el=e.target.closest("[data-action]");if(!el)return;
   if(el.dataset.action==="since"){SINCE=el.value;writeHash();fetchData();}
   else if(el.dataset.action==="sector"){SF=el.value;renderRows();writeHash();}});
@@ -485,6 +510,7 @@ document.getElementById("drawerx").addEventListener("click",closeDrawer);
 document.addEventListener("keydown",e=>{
   if(e.target.id==="askq"&&e.key==="Enter"){askSubmit();return;}
   if(e.target.id==="gsearch"&&e.key==="Enter"){doSearch(e.target.value);return;}
+  if(e.target.id==="noteinput"&&e.key==="Enter"){const b=document.querySelector('[data-action=notesave]');if(b)saveNote(b.dataset.target);return;}
   if(e.target.tagName==="INPUT")return;
   if(e.key==="Escape")closeDrawer();
   else if(e.key==="c")setView("commander");

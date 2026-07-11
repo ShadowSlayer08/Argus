@@ -23,7 +23,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
 
-from . import alerts, analytics, cluster, correlate, digest, ingest_ioc
+from . import alerts, analytics, cluster, correlate, digest, ingest_ioc, notes
 from .config import load_indicators, load_sectors, now_ts
 from .db import connect
 from .enrich import match_term
@@ -210,6 +210,7 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
         "changes": changes,
         "alerts": {"recent": alerts.recent(conn, 8), "unseen": alerts.unseen_count(conn)},
         "trends": trends, "source_health": source_health,
+        "annotations": notes.by_target(conn),        # target-key -> [{note, pinned}] (Phase 14)
     }
 
 
@@ -311,6 +312,33 @@ class _Handler(BaseHTTPRequestHandler):
                 conn.close()
         except Exception as exc:        # one bad request must not kill a worker
             print(f"  [serve-err] {self.path}: {type(exc).__name__}: {exc}")
+            try:
+                self.send_error(500, "internal error")
+            except Exception:
+                pass
+
+    def do_POST(self):
+        try:
+            parts = urlparse(self.path)
+            if parts.path != "/api/annotate":
+                self.send_error(404, "not found")
+                return
+            length = int(self.headers.get("Content-Length", 0) or 0)
+            if length <= 0 or length > 8192:                    # local single-user; a note is tiny
+                self.send_error(413, "bad length")
+                return
+            data = json.loads(self.rfile.read(length).decode("utf-8", "replace") or "{}")
+            target = (data.get("target") or "").strip()[:400]
+            note = (data.get("note") or "").strip()[:1000]
+            pinned = bool(data.get("pinned"))
+            conn = connect()
+            try:
+                nid = notes.add(conn, target, note, pinned=pinned)
+            finally:
+                conn.close()
+            self._send(json.dumps({"ok": bool(nid), "id": nid}).encode("utf-8"), "application/json")
+        except Exception as exc:            # one bad POST must not kill a worker
+            print(f"  [serve-err POST] {self.path}: {type(exc).__name__}: {exc}")
             try:
                 self.send_error(500, "internal error")
             except Exception:
