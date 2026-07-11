@@ -41,9 +41,10 @@ class FakeLLM:
     queries work.
     """
     def __init__(self, *, embed=None, gen=None, jsn=None,
-                 embed_model="bge-m3", model="test-model"):
+                 embed_model="bge-m3", model="test-model", host="http://127.0.0.1:11434"):
         self.embed_model = embed_model
         self.model = model
+        self.host = host
         self._embed = embed
         self._gen = gen
         self._json = jsn

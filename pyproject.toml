@@ -16,6 +16,9 @@ dependencies = [
     "rich>=13.7.0",
 ]
 
+[project.scripts]
+cyberbrain = "cyberbrain.cli:main"
+
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
