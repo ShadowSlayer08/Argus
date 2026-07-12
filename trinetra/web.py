@@ -211,6 +211,10 @@ def collect(conn: sqlite3.Connection, since: str = "7d") -> dict:
         "alerts": {"recent": alerts.recent(conn, 8), "unseen": alerts.unseen_count(conn)},
         "trends": trends, "source_health": source_health,
         "annotations": notes.by_target(conn),        # target-key -> [{note, pinned}] (Phase 14)
+        "totals": {                                   # all-time counts -> honest "N exist outside this window" empty states
+            "events": (conn.execute("SELECT COUNT(*) c FROM events").fetchone()["c"] if has_events else 0),
+            "iocs": (conn.execute("SELECT COUNT(*) c FROM iocs").fetchone()["c"] if has_iocs else 0),
+        },
     }
 
 
@@ -267,7 +271,7 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         try:
             parts = urlparse(self.path)
-            path, qs = parts.path, parse_qs(parts.query)
+            path, qs = parts.path, parse_qs(parts.query, keep_blank_values=True)  # keep `since=` (all-time)
             since = qs.get("since", [self.server.since])[0]
             if since not in _ALLOWED_SINCE:
                 since = self.server.since

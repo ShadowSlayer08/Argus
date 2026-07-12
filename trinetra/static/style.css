@@ -130,6 +130,7 @@ footer{color:var(--faint);font-size:11px;margin-top:22px;border-top:1px solid va
 .noterow input{flex:1;background:#0b1320;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:7px 10px;font-size:12.5px}
 .noterow input:focus{outline:none;border-color:#2a3e57}
 .ndot{font-size:11px;opacity:.85;margin-left:3px;vertical-align:middle}
+.emptyacts{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center}
 .evrow{display:flex;gap:8px;align-items:baseline;padding:7px 0;border-bottom:1px solid #121b29;font-size:13px}
 .evrow .rel{flex:none}
 #loading{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:60;color:var(--dim);font-size:13px;letter-spacing:1px}

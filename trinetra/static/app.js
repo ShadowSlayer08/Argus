@@ -137,7 +137,14 @@ function filteredEvents(){return (DATA.events||[]).filter(e=>{
   if(EVDIV&&!e.divergence)return false;
   if(Q&&!((e.title||"")+" "+(e.source_clusters||[]).map(c=>c.cluster).join(" ")).toLowerCase().includes(Q))return false;
   return true;});}
-function emptyEvents(){return `<div class="empty">No multi-source events yet &mdash; run <span class="kbd">python trinetra.py cluster</span> (needs the local embedder; the rest of the dashboard works without it).</div>`;}
+function widenEmpty(msg,cmd){   // honest, actionable empty state: offers to widen the window + shows the command
+  const opts=[["30d","30 days"],["","all time"]].filter(([w])=>w!==(DATA.since||"7d"));
+  const btns=opts.map(([w,lbl])=>`<button class="btn" data-action="widen" data-since="${w}">Widen to ${lbl}</button>`).join(" ");
+  return `<div class="empty">${msg}<div class="emptyacts">${btns}${cmd?`<span class="kbd">${esc(cmd)}</span>`:''}</div></div>`;}
+function emptyEvents(){
+  const tot=(DATA.totals||{}).events||0, win=(DATA.stats||{}).events||0;
+  if(tot>win) return widenEmpty(`No events in the last <b>${esc(DATA.since||'7d')}</b> &mdash; <b>${tot}</b> exist in the full history (clustering hasn't run on recent items).`,"python trinetra.py cluster");
+  return `<div class="empty">No multi-source events yet &mdash; run <span class="kbd">python trinetra.py cluster</span> (needs the local embedder; the rest of the dashboard works without it).</div>`;}
 function renderEventsList(){const el=document.getElementById("evlist");if(!el)return;const evs=filteredEvents();
   el.innerHTML=evs.map(eventCard).join("")||emptyEvents();
   const c=document.getElementById("evcount");if(c)c.textContent=evs.length+" clustered";}
@@ -388,7 +395,7 @@ function _arc(ax,ay,bx,by,curve){const mx=(ax+bx)/2,my=(ay+by)/2,dx=bx-ax,dy=by-
 function iocMap(io){   // India attack map: hosting choropleth + animated inbound/outbound streams
   const rows=(io.geo_all||io.by_country||[]),counts={},india={};
   rows.forEach(r=>{counts[r.country]=r.c;if(r.india)india[r.country]=r.india;});
-  if(!_WORLD){_loadWorld();return `<div class="section"><div class="h"><span class="t">India attack map</span></div><div class="empty">loading world map&hellip;</div></div>`;}
+  if(!_WORLD){_loadWorld();return `<div class="section"><div class="h"><span class="t">Threat infrastructure — hosting relative to India</span></div><div class="empty">loading world map&hellip;</div></div>`;}
   const px=lon=>((lon+180)/360*720),py=lat=>((84-lat)/140*380),IX=px(79),IY=py(22.5);
   const max=Math.max(1,...Object.values(counts),1);
   const land=_WORLD.features.map(f=>{const cc=f.p,n=counts[cc]||0,isIN=cc==="IN";
@@ -396,28 +403,28 @@ function iocMap(io){   // India attack map: hosting choropleth + animated inboun
     if(n>0){const t=Math.log(1+n)/Math.log(1+max);op=0.85;
       fill=isIN?"#3a2a1e":(t>0.66?"#3a1622":t>0.4?"#33270f":"#143042");}
     return `<path d="${_geoPath(f.geometry)}" fill="${fill}" fill-opacity="${op}" stroke="${isIN?'var(--india)':'#22384e'}" stroke-width="${isIN?1.2:0.35}"><title>${esc(cc)}${n?(' — '+n+' indicator'+(n!==1?'s':'')+(india[cc]?(' · '+india[cc]+' india-nexus'):'')):''}</title></path>`;}).join("");
-  const inb=rows.filter(r=>r.country!=="IN"&&_CC[r.country]).slice(0,14);
+  const inb=rows.filter(r=>r.country!=="IN"&&_CC[r.country]).slice(0,8);   // calmer: top 8 hosting countries
   const imax=Math.max(1,...inb.map(r=>r.c));
-  const inStreams=inb.map((r,i)=>{const c=_CC[r.country],sx=px(c[1]),sy=py(c[0]),d=_arc(sx,sy,IX,IY,0.16),dur=(2.0+(1-r.c/imax)*2.2).toFixed(2);
-    return `<path d="${d}" fill="none" stroke="#fb7185" stroke-opacity="0.16" stroke-width="0.8"/>`+
-      `<circle r="${(1.6+2.6*r.c/imax).toFixed(1)}" fill="#fb7185"><animateMotion dur="${dur}s" begin="${(i*0.17).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`;}).join("");
-  const outStreams=inb.slice(0,7).map((r,i)=>{const c=_CC[r.country],dx=px(c[1]),dy=py(c[0]),d=_arc(IX,IY,dx,dy,-0.16);
-    return `<path d="${d}" fill="none" stroke="#38bdf8" stroke-opacity="0.13" stroke-width="0.7"/>`+
-      `<circle r="2" fill="#38bdf8"><animateMotion dur="2.8s" begin="${(i*0.23).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`;}).join("");
+  const inStreams=inb.map((r,i)=>{const c=_CC[r.country],sx=px(c[1]),sy=py(c[0]),d=_arc(sx,sy,IX,IY,0.16),dur=(3.0+(1-r.c/imax)*2.4).toFixed(2);
+    return `<path d="${d}" fill="none" stroke="#fb7185" stroke-opacity="0.09" stroke-width="0.6"/>`+
+      `<circle r="${(1.3+1.9*r.c/imax).toFixed(1)}" fill="#fb7185" fill-opacity="0.85"><animateMotion dur="${dur}s" begin="${(i*0.21).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`;}).join("");
+  const outStreams=inb.slice(0,5).map((r,i)=>{const c=_CC[r.country],dx=px(c[1]),dy=py(c[0]),d=_arc(IX,IY,dx,dy,-0.16);
+    return `<path d="${d}" fill="none" stroke="#38bdf8" stroke-opacity="0.09" stroke-width="0.6"/>`+
+      `<circle r="1.7" fill="#38bdf8" fill-opacity="0.8"><animateMotion dur="3.4s" begin="${(i*0.27).toFixed(2)}s" repeatCount="indefinite" path="${d}"/></circle>`;}).join("");
   const hub=`<circle cx="${IX.toFixed(1)}" cy="${IY.toFixed(1)}" r="4.5" fill="var(--india)" stroke="#0a111c" stroke-width="1"/>`+
     `<circle cx="${IX.toFixed(1)}" cy="${IY.toFixed(1)}" r="5" fill="none" stroke="var(--india)" stroke-width="1.2"><animate attributeName="r" values="5;17;5" dur="2.6s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values="0.85;0;0.85" dur="2.6s" repeatCount="indefinite"/></circle>`+
     `<text x="${IX.toFixed(1)}" y="${(IY-9).toFixed(1)}" text-anchor="middle" fill="#ffd9b0" font-size="11" font-weight="700">INDIA</text>`;
-  return `<div class="section"><div class="h"><span class="t">India attack map — inbound / outbound infrastructure</span>
-    <span class="pill">${io.india_nexus} india-nexus · ${inb.length} source countries</span></div>
+  return `<div class="section"><div class="h"><span class="t">Threat infrastructure — hosting relative to India</span>
+    <span class="pill">${io.india_nexus} on Indian networks · ${inb.length} hosting countries</span></div>
     <svg viewBox="0 0 720 380" class="iocmap" preserveAspectRatio="xMidYMid meet"><rect width="720" height="380" fill="#070f1a"/>${land}${inStreams}${outStreams}${hub}</svg>
-    <div class="maplegend"><span><i style="background:#fb7185"></i>inbound — infrastructure hosted abroad</span><span><i style="background:#38bdf8"></i>outbound — hosted on Indian networks (india-nexus)</span></div>
-    <div class="dmeta">streams = malicious-infrastructure hosting relative to India · inbound = abroad, outbound = on Indian networks · hosting geography, not live attack telemetry · never fabricated</div></div>`;}
+    <div class="maplegend"><span><i style="background:#fb7185"></i>hosted abroad (global feeds)</span><span><i style="background:#38bdf8"></i>on Indian networks (India-nexus)</span></div>
+    <div class="dmeta">Where malicious infrastructure from open feeds is hosted, centred on India — <b>hosting geography, not live attack telemetry</b>. Observed counts, never fabricated.</div></div>`;}
 function renderThreats(){const io=DATA.iocs;
   if(!DATA.has_iocs||!io)return `<div class="section"><div class="h"><span class="t">Threat infrastructure &mdash; abuse.ch</span></div>
     <div class="empty">No IOCs yet &mdash; run <span class="kbd">python trinetra.py ioc</span> (live) or <span class="kbd">python trinetra.py seed-ioc</span> (offline). Feeds: Feodo Tracker, ThreatFox, URLhaus.</div></div>`;
   const kpi=`<div class="strip">
-    <div class="kpi alert"><div class="v mono">${io.total||0}</div><div class="k">INDICATORS</div></div>
-    <div class="kpi india"><div class="v mono">${io.india_nexus||0}</div><div class="k">ON INDIAN NETS</div></div>
+    <div class="kpi india"><div class="v mono">${io.india_nexus||0}</div><div class="k">ON INDIAN NETWORKS</div></div>
+    <div class="kpi"><div class="v mono">${io.total||0}</div><div class="k">FEED INDICATORS</div></div>
     <div class="kpi"><div class="v mono">${(io.by_country||[]).length}</div><div class="k">HOSTING GEOS</div></div>
     <div class="kpi"><div class="v mono">${(io.by_asn||[]).length}</div><div class="k">HOSTING ASNS</div></div>
     <div class="kpi"><div class="v mono">${(io.by_malware||[]).length}</div><div class="k">MALWARE FAMILIES</div></div>
@@ -437,18 +444,26 @@ function renderThreats(){const io=DATA.iocs;
      <td>${esc(r.threat||'-')}</td>
      <td class="mono">${r.asn?'AS'+esc(r.asn):''} <span class="age">${esc(r.as_name||r.country||'')}</span></td>
      <td class="age mono">${age(r.last_seen_ts)}</td></tr>`).join("");
-  return kpi+iocMap(io)+`<div class="grid2">
-    <div class="section"><div class="h"><span class="t">On Indian networks</span><span class="pill">${(io.india||[]).length} shown &middot; geo IN or gazetteer ASN</span></div>
-      <table><thead><tr><th>Rel</th><th>Type</th><th>Indicator</th><th>Malware</th><th>Hosting</th><th>Seen</th></tr></thead>
-      <tbody>${irows||'<tr><td colspan=6 class=empty>none on Indian networks in window</td></tr>'}</tbody></table>
-      <div class="dmeta" style="margin-top:8px">hosting location, not victim &middot; click a row for detail &middot; counts observed, never fabricated</div></div>
-    <div>
-      <div class="section"><div class="h"><span class="t">Hosting geography</span><span class="pill">top ${(io.by_country||[]).length}</span></div>${geo||'<div class="empty">no geo data</div>'}</div>
-      <div class="section"><div class="h"><span class="t">Hosting ASNs</span></div>${asn||'<div class="empty">no asn data</div>'}</div>
-      <div class="section"><div class="h"><span class="t">Malware families</span></div>${mal||'<div class="empty">none</div>'}</div>
-      <div class="section"><div class="h"><span class="t">Indicator types</span></div><div style="display:flex;flex-wrap:wrap;gap:6px">${types||'<span class="dmeta">-</span>'}</div></div>
-      <div class="section"><div class="h"><span class="t">Feeds &amp; freshness</span></div><div style="display:flex;flex-wrap:wrap;gap:6px">${prov||'<span class="dmeta">no feeds</span>'}</div></div>
-    </div></div>`;}
+  const lead=`Of <b>${io.total}</b> indicators in open threat feeds this window, <b>${io.india_nexus}</b> `
+    +`are hosted on Indian networks or India-linked ASNs`
+    +`${io.india_nexus<=5?' — India-hosted malicious infrastructure is low; most sits abroad':''}.`;
+  return kpi+iocMap(io)
+    +`<div class="section"><div class="h"><span class="t">On Indian networks — India-hosted or India-linked infrastructure</span>
+        <span class="pill">${(io.india||[]).length} shown &middot; geo IN or gazetteer ASN</span></div>
+        <div class="dmeta" style="margin:2px 0 9px">${lead}</div>
+        <table><thead><tr><th>Rel</th><th>Type</th><th>Indicator</th><th>Malware</th><th>Hosting</th><th>Seen</th></tr></thead>
+        <tbody>${irows||'<tr><td colspan=6 class=empty>none on Indian networks in this window</td></tr>'}</tbody></table>
+        <div class="dmeta" style="margin-top:8px">hosting location, not victim &middot; click a row for detail &middot; counts observed, never fabricated</div></div>`
+    +`<div class="grid2">
+      <div>
+        <div class="section"><div class="h"><span class="t">Hosting geography</span><span class="pill">top ${(io.by_country||[]).length}</span></div>${geo||'<div class="empty">no geo data</div>'}</div>
+        <div class="section"><div class="h"><span class="t">Hosting ASNs</span></div>${asn||'<div class="empty">no asn data</div>'}</div>
+      </div>
+      <div>
+        <div class="section"><div class="h"><span class="t">Malware families</span></div>${mal||'<div class="empty">none</div>'}</div>
+        <div class="section"><div class="h"><span class="t">Indicator types</span></div><div style="display:flex;flex-wrap:wrap;gap:6px">${types||'<span class="dmeta">-</span>'}</div></div>
+        <div class="section"><div class="h"><span class="t">Feeds &amp; freshness</span></div><div style="display:flex;flex-wrap:wrap;gap:6px">${prov||'<span class="dmeta">no feeds</span>'}</div></div>
+      </div></div>`;}
 
 const VIEWS={commander:renderCommander,detailed:renderDetailed,events:renderEvents,graph:renderGraph,threats:renderThreats,ask:renderAsk};
 function render(){document.getElementById("stage").innerHTML=(VIEWS[VIEW]||renderCommander)();
@@ -498,7 +513,8 @@ document.addEventListener("click",e=>{const el=e.target.closest("[data-action]")
   else if(a==="ask"){askSubmit();}
   else if(a==="alertseen"){fetch("/api/alerts/seen",{cache:"no-store"}).finally(()=>fetchData());}
   else if(a==="askentity"){askEntity(el.dataset.id);}
-  else if(a==="notesave"){saveNote(el.dataset.target);}});
+  else if(a==="notesave"){saveNote(el.dataset.target);}
+  else if(a==="widen"){SINCE=el.dataset.since;const sel=document.getElementById("sincesel");if(sel)sel.value=SINCE;writeHash();fetchData();}});
 document.addEventListener("change",e=>{const el=e.target.closest("[data-action]");if(!el)return;
   if(el.dataset.action==="since"){SINCE=el.value;writeHash();fetchData();}
   else if(el.dataset.action==="sector"){SF=el.value;renderRows();writeHash();}});
