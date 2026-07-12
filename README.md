@@ -73,8 +73,9 @@ python trinetra.py doctor                  # config · DB · Ollama · GeoIP · 
 - **Events** — clustered "N outlets → one story" with cross-spectrum framing
   spread and per-event estimative judgments.
 - **Graph** — entity correlation, overlaid with the IOC layer (malware ↔ country ↔ ASN).
-- **Threats** — an animated **India attack map** (inbound/outbound infrastructure),
-  hosting choropleth, and ranked country / ASN / malware tables.
+- **Threats** — **threat-infrastructure exposure**: leads with malicious infra on
+  Indian networks, a hosting choropleth centred on India (where IOCs are *hosted*,
+  not attack telemetry), and ranked country / ASN / malware tables.
 - **Ask** — RAG box: grounded, cited answers over the local corpus.
 
 Across all views: a **global search** box (articles + IOCs + events) and
