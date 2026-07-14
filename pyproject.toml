@@ -20,6 +20,7 @@ dependencies = [
 cyberbrain = "cyberbrain.cli:main"
 
 [project.optional-dependencies]
+pdf = ["fpdf2>=2.7"]              # optional: `export --format pdf`
 dev = [
     "pytest>=8.0",
     "pytest-cov>=5.0",

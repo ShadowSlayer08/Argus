@@ -224,6 +224,113 @@ def to_html(d: dict) -> str:
     return "".join(p)
 
 
+# --- PDF (optional dep: fpdf2, pure-python, no system libs) ------------------
+
+def _ascii(s) -> str:
+    """Core PDF fonts are latin-1 only; map common unicode punctuation to ASCII
+    and replace anything else (e.g. Devanagari headlines) so export never crashes."""
+    s = html.unescape(str(s if s is not None else ""))   # feeds store "J&amp;K" -> "J&K" in plain text
+    for a, b in (("—", "-"), ("–", "-"), ("·", "-"), ("•", "*"),
+                 ("→", "->"), ("’", "'"), ("‘", "'"),
+                 ("“", '"'), ("”", '"'), ("\U0001f534", "")):
+        s = s.replace(a, b)
+    return s.encode("latin-1", "replace").decode("latin-1")
+
+
+def to_pdf(d: dict, path) -> str:
+    """Render the INTSUM to a real PDF via fpdf2 (optional). Returns the path.
+
+    fpdf2 is an OPTIONAL dependency (keeps the core install minimal, INV/style);
+    if it is missing we raise a clear, actionable error instead of a traceback."""
+    try:
+        from fpdf import FPDF
+    except ImportError as exc:
+        raise RuntimeError(
+            "PDF export needs fpdf2 (a pure-python, no-system-deps lib). Install it:\n"
+            "  pip install fpdf2        (or:  pip install '.[pdf]')") from exc
+
+    pdf = FPDF(format="A4")
+    pdf.set_auto_page_break(auto=True, margin=15)
+    pdf.add_page()
+
+    # multi_cell must return the cursor to the left margin, else the next call
+    # sees zero width ("Not enough horizontal space to render a single character").
+    def line(t, hgt):
+        pdf.multi_cell(0, hgt, _ascii(t), new_x="LMARGIN", new_y="NEXT")
+
+    def h1(t):
+        pdf.set_font("Helvetica", "B", 15); pdf.set_text_color(20, 30, 45)
+        line(t, 7); pdf.ln(1)
+
+    def h2(t):
+        pdf.ln(2); pdf.set_font("Helvetica", "B", 11); pdf.set_text_color(40, 50, 70)
+        line(t, 6)
+        pdf.set_draw_color(210, 215, 225)
+        pdf.line(pdf.l_margin, pdf.get_y(), pdf.l_margin + pdf.epw, pdf.get_y()); pdf.ln(1)
+
+    def body(t, *, bold=False, dim=False, size=9.5):
+        pdf.set_font("Helvetica", "B" if bold else "", size)
+        pdf.set_text_color(*(84, 98, 122) if dim else (30, 35, 50))
+        line(t, 5)
+
+    h1("TRINETRA INTSUM")
+    body(f"{d['generated']} - window {d['since']} - local - offline - no fabrication", dim=True, size=8)
+    s = d["stats"]
+    body(f"{s['articles']} items analysed | {s['firing']} firing | {s['events']} events | "
+         f"{s['iocs']} IOCs ({s['india_iocs']} india-nexus)", bold=True)
+
+    c = d["changes"]
+    h2("What changed (24h)")
+    if c["newly_firing"]:
+        body("- NEWLY FIRING: " + ", ".join(c["newly_firing"]))
+    if c["stopped_firing"]:
+        body("- stopped firing: " + ", ".join(c["stopped_firing"]))
+    body(f"- +{c['deltas']['articles']} articles | {len(c['new_events'])} new events | "
+         f"+{c['new_india_iocs']} india-nexus IOCs")
+
+    if d["judgments"]:
+        h2("Estimative judgments")
+        for j in d["judgments"]:
+            body(f"{j['name']} - {j['probability']} ({j['confidence']} confidence)", bold=True)
+            body(j["text"]); pdf.ln(1)
+
+    h2("Indicators & warning")
+    for i in d["indicators"]:
+        body(f"- {i['name']} - {i['hits']}/{i['threshold']}" + (" FIRING" if i["firing"] else ""))
+
+    h2("BLUF - priority items")
+    for a in d["top"]:
+        tag = "IN" if a["region"] == "india" else "WO"
+        body(f"- [{a['priority']}] [{tag}] {a['source']} - {a['title']}")
+
+    if d["events"]:
+        h2("Events - one story, many outlets")
+        for e in d["events"]:
+            body(f"- {e['title']} ({e['size']} sources)"
+                 + (" - CONTESTED FRAMING" if e.get("divergence") else ""))
+
+    io = d["iocs"]
+    if io:
+        h2("Threat infrastructure")
+        body(f"- {io['total']} indicators | {io['india_nexus']} on Indian networks")
+        geo = ", ".join(f"{r['country']}:{r['c']}" for r in io.get("by_country", [])[:8])
+        mal = ", ".join(f"{r['threat']}:{r['c']}" for r in io.get("by_malware", [])[:6])
+        if geo:
+            body("- top hosting geo: " + geo)
+        if mal:
+            body("- top malware: " + mal)
+
+    if d["momentum"]:
+        h2("Momentum (48h vs prior)")
+        body(", ".join(f"{m['sector']} {'+' if m['delta'] > 0 else ''}{m['delta']}" for m in d["momentum"]))
+
+    pdf.ln(3)
+    body("TRINETRA - local & offline - no cloud - no telemetry - hosting geography is not "
+         "attack telemetry - estimative language per ICD 203", dim=True, size=7)
+    pdf.output(str(path))
+    return str(path)
+
+
 # --- write ------------------------------------------------------------------
 
 def export(conn: sqlite3.Connection, *, fmt: str = "both", out: str = ".", since: str = "7d") -> list:
@@ -234,12 +341,14 @@ def export(conn: sqlite3.Connection, *, fmt: str = "both", out: str = ".", since
     base = Path(out)
     base.mkdir(parents=True, exist_ok=True)
     paths = []
-    if fmt in ("md", "both"):
+    if fmt in ("md", "both", "all"):
         fp = base / f"trinetra-intsum-{stamp}.md"
         fp.write_text(to_markdown(data), encoding="utf-8")
         paths.append(str(fp))
-    if fmt in ("html", "both"):
+    if fmt in ("html", "both", "all"):
         fp = base / f"trinetra-intsum-{stamp}.html"
         fp.write_text(to_html(data), encoding="utf-8")
         paths.append(str(fp))
+    if fmt in ("pdf", "all"):
+        paths.append(to_pdf(data, base / f"trinetra-intsum-{stamp}.pdf"))
     return paths

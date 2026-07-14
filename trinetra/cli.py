@@ -271,7 +271,10 @@ def cmd_export(args):
     conn = _need_db()
     try:
         from . import report
-        paths = report.export(conn, fmt=args.format, out=args.out, since=args.since)
+        try:
+            paths = report.export(conn, fmt=args.format, out=args.out, since=args.since)
+        except RuntimeError as exc:                 # e.g. PDF requested without fpdf2 installed
+            sys.exit(f"[export] {exc}")
         for p in paths:
             print(f"[export] wrote {p}")
         if paths and args.format in ("html", "both"):
@@ -805,8 +808,9 @@ def build_parser() -> argparse.ArgumentParser:
     pal.add_argument("--quiet", action="store_true", help="don't send a desktop notification")
     pal.set_defaults(func=cmd_alerts)
 
-    pex = sub.add_parser("export", help="export the INTSUM to a file (HTML / Markdown; print-to-PDF friendly)")
-    pex.add_argument("--format", choices=["md", "html", "both"], default="both")
+    pex = sub.add_parser("export", help="export the INTSUM to a file (Markdown / HTML / PDF)")
+    pex.add_argument("--format", choices=["md", "html", "both", "pdf", "all"], default="both",
+                     help="pdf needs fpdf2 (pip install trinetra[pdf]); all = md+html+pdf")
     pex.add_argument("--out", default="reports", help="output directory (default: reports/)")
     pex.add_argument("--since", default="7d")
     pex.set_defaults(func=cmd_export)
