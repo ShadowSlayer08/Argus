@@ -59,6 +59,16 @@ def cmd_kev(args):
           f"({rep['ransomware']} ransomware-linked)")
 
 
+def cmd_certin(args):
+    from . import ingest_certin
+    if not DB_PATH.exists():
+        db.init()
+    r = ingest_certin.certin(file=args.file, url=args.url or ingest_certin.CERTIN_URL, limit=args.limit)
+    if r.get("error"):
+        print(f"[certin] fetch failed ({r['error']}). Offline? save the advisories page and use --file PATH")
+    print(f"[certin] found {r['found']} advisories · +{r['added']} new · {r['retagged']} re-tagged")
+
+
 def cmd_seed_demo(args):
     if not DB_PATH.exists():
         db.init()
@@ -709,6 +719,12 @@ def build_parser() -> argparse.ArgumentParser:
     pe = sub.add_parser("enrich", help="(re)classify + score")
     pe.add_argument("--force", action="store_true", help="reprocess everything")
     pe.set_defaults(func=cmd_enrich)
+
+    pci = sub.add_parser("certin", help="scrape CERT-In advisories (India CERT; no RSS) — live or --file")
+    pci.add_argument("--file", help="parse a saved CERT-In HTML page (offline)")
+    pci.add_argument("--url", default=None, help="advisories listing URL (default: cert-in.org.in)")
+    pci.add_argument("--limit", type=int, default=None)
+    pci.set_defaults(func=cmd_certin)
 
     pk = sub.add_parser("kev", help="pull CISA Known Exploited Vulnerabilities (JSON)")
     pk.add_argument("--limit", type=int, help="max vulns")
