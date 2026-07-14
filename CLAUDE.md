@@ -39,6 +39,7 @@ Module map (`trinetra/`):
 - `db.py`         — schema, `connect()`, `init()`, `sync_sources()`, `prune()`. SQLite, row_factory.
 - `ingest.py`     — RSS via `feedparser`; dedupe on `articles.link` (UNIQUE).
 - `ingest_json.py`— CISA KEV JSON fetcher (CISA killed RSS May 2025).
+- `ingest_certin.py`— CERT-In advisory scraper (India CERT, no RSS; stdlib html.parser, ID-pattern).
 - `ingest_ioc.py` / `collect_osint.py` — abuse.ch/OpenPhish/etc. IOC feeds / HN+GDELT+GitHub-advisory OSINT.
 - `geoip.py`      — offline IP→country (free dbip CSV, bisect lookup); fills the map + india-nexus.
 - `enrich.py`     — multi-label sector classify, India-relevance, entity gazetteer,
@@ -51,8 +52,9 @@ Module map (`trinetra/`):
 - `translate.py`  — local-LLM translation of non-English items.
 - `alerts.py`     — tripwire alerts (firing indicators / contested events) + desktop toast.
 - `digest.py`     — "what changed" vs the last run; drives the snapshots/trends series.
-- `report.py`     — INTSUM export to Markdown/HTML (`reports/`).
+- `report.py`     — INTSUM export to Markdown/HTML/PDF (`reports/`; PDF via optional fpdf2).
 - `notes.py`      — analyst annotations (local notes/pins on any item).
+- `schedule.py`   — generate a Task-Scheduler/cron entry for unattended `refresh`.
 - `brief.py`      — `commander()` + `detailed()`, rendered with `rich`.
 - `web.py`        — stdlib HTTP dashboard: `collect()` payload, `do_GET`/`do_POST`, `search()`.
 - `llm.py`        — thin re-export shim over the `cyberbrain/` package (back-compat).
@@ -105,7 +107,8 @@ CLI-first, modular Python, `argparse` flag interfaces, stdlib + minimal deps
 
 ## Known gotchas
 - CISA killed ALL RSS (May 2025) incl KEV/advisories. KEV = JSON via `kev`.
-  CERT-In has no RSS either (needs a scraper — backlog).
+  CERT-In has no RSS either — scraped via `certin` (stdlib HTML parse keyed on the
+  CIVN/CIAD-YYYY-NNNN ID pattern; re-verify the extractor if the live markup drifts).
 - Reuters/Bloomberg/WSJ/FT have no usable RSS — use the Google News RSS trick
   (see README) as feed lines instead.
 - Some feeds in `feeds.yaml` are tagged `(VERIFY)` — higher rot risk.
@@ -120,10 +123,13 @@ entity), translation, alerts, "what changed" digest + trends, INTSUM export,
 analyst annotations, global search, and the portable `cyberbrain` package + its
 standalone CLI. See the module map above.
 
-Remaining:
-1. **CERT-In scraper** — https://www.cert-in.org.in/ (no RSS; needs a scraper).
-2. **Scheduling** — systemd timer / cron / Task Scheduler for unattended
-   `ingest` + `kev` + `ioc` (the `serve --auto N` loop covers the live-server case).
-3. **PDF export** — `report.py` does Markdown/HTML; PDF is still open.
+Also shipped: **CERT-In scraper** (`certin`), **scheduling** (`refresh` + `schedule`
+for cron/Task Scheduler), and **PDF export** (`export --format pdf`, optional fpdf2).
+The v1 backlog is now clear.
+
+Remaining / future (nice-to-have, not committed work):
+- CERT-In extractor is fixture-verified only — confirm against the live markup once
+  cert-in.org.in is reachable.
+- Per-advisory CERT-In detail enrichment (dates, CVSS) beyond the listing scrape.
 
 All offensive/intel framing is for authorized, defensive, personal-analysis use.

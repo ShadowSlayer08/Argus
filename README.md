@@ -46,6 +46,7 @@ python trinetra.py doctor                  # config · DB · Ollama · GeoIP · 
 | `init` | Create schema + sync sources from `config/*.yaml`. |
 | `ingest` | Pull all RSS news feeds (dead feeds are skipped, never fatal). |
 | `kev [--file PATH]` | CISA Known Exploited Vulnerabilities (JSON; `--file` for offline). |
+| `certin [--file PATH]` | Scrape CERT-In advisories (India's CERT — no RSS); `--file` for offline. |
 | `ioc [--feed F] [--file PATH]` | Threat-infra feeds (abuse.ch, OpenPhish, blocklist.de, CINS, ET, Botvrij). |
 | `osint [--source hackernews\|gdelt]` | News OSINT beyond RSS — Hacker News + GDELT global media (key-free). |
 | `geoip [--fetch]` | Offline-geolocate IP indicators → country (fills the map + india-nexus). |
@@ -55,8 +56,10 @@ python trinetra.py doctor                  # config · DB · Ollama · GeoIP · 
 | `ask "question" [--entity NAME]` | RAG over the corpus — grounded, cited, refuses when evidence is thin. `--entity` profiles one actor/org. |
 | `digest` | "What changed" snapshot vs the previous run (also the trends time-series). |
 | `alerts [--check]` | Tripwire alerts: newly-firing indicators + contested-framing events (desktop toast). |
-| `export [--fmt md\|html\|both]` | Write the analyst INTSUM to `reports/` as Markdown / HTML. |
+| `export [--format md\|html\|pdf\|all]` | Write the analyst INTSUM to `reports/` — Markdown / HTML / PDF (PDF needs `pip install trinetra[pdf]`). |
 | `note --add TEXT --on TARGET [--pin]` | Analyst annotations — pin/note any article, event, IOC, or entity. |
+| `refresh [--full]` | One-shot unattended data pull (news+KEV+IOC+GeoIP+OSINT; +LLM with `--full`) — for cron/Task Scheduler. |
+| `schedule [--every H] [--install]` | Emit (or register, Windows) a Task-Scheduler/cron entry running `refresh` every H hours. |
 | `prune [--days N]` | Retention: delete articles older than N days, then VACUUM. |
 | `brief --mode commander\|detailed --since 7d` | Terminal INTSUM (BLUF single-screen, or full analyst brief). |
 | `sources [--check]` | List sources, or ping every feed for liveness. |
@@ -126,7 +129,7 @@ loopback; an unreachable brain exits non-zero with a message, never a traceback.
 ## Testing
 
 ```bash
-pip install -e ".[dev]" && pytest -q      # 175 tests, model mocked, no network
+pip install -e ".[dev]" && pytest -q      # 197 tests, model mocked, no network
 ```
 
 All offensive/intel framing is for authorized, defensive, personal-analysis use.
