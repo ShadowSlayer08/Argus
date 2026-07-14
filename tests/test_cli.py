@@ -9,6 +9,7 @@ _ARGVS = [
     ["enrich-llm"], ["judge"], ["judge-events"], ["translate"], ["cluster"], ["ask", "a question"],
     ["ioc"], ["seed-ioc"],
     ["geoip"], ["osint"], ["sources"], ["stats"], ["doctor"], ["digest"], ["alerts"],
+    ["refresh"], ["refresh", "--full"], ["schedule"], ["schedule", "--every", "12", "--no-llm"],
     ["export"], ["export", "--format", "pdf"], ["export", "--format", "all"],
     ["prune"], ["note"], ["note", "--add", "hi", "--on", "https://x/1"],
     ["note", "--delete", "1"], ["reset"],

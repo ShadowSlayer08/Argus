@@ -267,6 +267,33 @@ def cmd_prune(args):
         conn.close()
 
 
+def cmd_refresh(args):
+    """One-shot unattended data pull — the batch a scheduler runs."""
+    if not DB_PATH.exists():
+        db.init()
+    _refresh(full=args.full, fast=args.fast)
+
+
+def cmd_schedule(args):
+    from . import schedule as sch
+    p = sch.plan(every_hours=args.every, task_name=args.name, full=not args.no_llm)
+    verb = "refresh" if args.no_llm else "refresh --full"
+    print(f"[schedule] {p['platform']}: run `trinetra {verb}` every {p['every_hours']}h\n")
+    print(f"1) wrapper script  {p['project']}/{p['wrapper']}:")
+    for ln in p["wrapper_content"].splitlines():
+        print("     " + ln)
+    print(f"\n2) register the task:\n     {p['register']}")
+    print(f"\n   (remove later:  {p['remove']} )")
+    if args.install:
+        try:
+            print("\n[schedule] " + sch.install(p))
+        except RuntimeError as exc:
+            sys.exit(f"[schedule] {exc}")
+    else:
+        print("\n[schedule] dry-run — add --install (Windows) to write the wrapper + register automatically,")
+        print("           or paste the two steps above to schedule it yourself.")
+
+
 def cmd_export(args):
     conn = _need_db()
     try:
@@ -807,6 +834,18 @@ def build_parser() -> argparse.ArgumentParser:
     pal.add_argument("--limit", type=int, default=15)
     pal.add_argument("--quiet", action="store_true", help="don't send a desktop notification")
     pal.set_defaults(func=cmd_alerts)
+
+    prf = sub.add_parser("refresh", help="one-shot unattended data pull (news+KEV+IOC+GeoIP+OSINT); for cron/Task Scheduler")
+    prf.add_argument("--full", action="store_true", help="also run the LLM layers (summaries / events / judgments)")
+    prf.add_argument("--fast", action="store_true", help="with --full, use limits (skip the slow full pass)")
+    prf.set_defaults(func=cmd_refresh)
+
+    psc = sub.add_parser("schedule", help="generate a Task-Scheduler/cron entry for unattended `refresh`")
+    psc.add_argument("--every", type=int, default=6, metavar="HOURS", help="interval in hours (default 6)")
+    psc.add_argument("--name", default="TrinetraRefresh", help="scheduled-task name")
+    psc.add_argument("--no-llm", action="store_true", help="schedule `refresh` without --full (skip LLM layers)")
+    psc.add_argument("--install", action="store_true", help="write wrapper + register the task (Windows only)")
+    psc.set_defaults(func=cmd_schedule)
 
     pex = sub.add_parser("export", help="export the INTSUM to a file (Markdown / HTML / PDF)")
     pex.add_argument("--format", choices=["md", "html", "both", "pdf", "all"], default="both",
