@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import json
 import re
-import sqlite3
 
 from .config import load_indicators, now_ts, parse_since
 from .enrich import match_term

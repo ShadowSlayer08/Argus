@@ -3,8 +3,6 @@
 Structural checks run fully offline (just parse the YAML). The check_feeds probe
 is exercised with feedparser mocked — no network.
 """
-import pytest
-
 from trinetra import ingest
 from trinetra.config import load_feeds
 

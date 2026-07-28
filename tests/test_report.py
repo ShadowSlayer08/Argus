@@ -8,8 +8,8 @@ from trinetra.config import now_ts
 from tests.conftest import insert_article
 
 try:
-    import fpdf  # noqa: F401
-    _HAS_FPDF = True
+    import fpdf
+    _HAS_FPDF = bool(fpdf)
 except ImportError:
     _HAS_FPDF = False
 needs_fpdf = pytest.mark.skipif(not _HAS_FPDF, reason="PDF export needs the optional fpdf2 dep")
