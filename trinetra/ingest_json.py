@@ -14,14 +14,16 @@ import json
 import urllib.request
 from datetime import datetime, timezone
 
-from .config import load_sectors, now_ts
+from .config import load_scoring, load_sectors, now_ts
 from .db import connect
-from .enrich import recency_decay
+from .enrich import score_priority
 
 KEV_URL = ("https://www.cisa.gov/sites/default/files/feeds/"
            "known_exploited_vulnerabilities.json")
 KEV_SECTOR = "cyber_india"
-RANSOMWARE_BONUS = 2.0
+_KEV_SCORING = load_scoring().get("kev", {})          # C3: config-driven, fail-soft defaults
+RANSOMWARE_BONUS = _KEV_SCORING.get("ransomware_bonus", 2.0)
+KEV_FIXED_WEIGHT = _KEV_SCORING.get("fixed_weight", 10)
 
 # Upsert on link: re-running `kev` RE-TAGS rows whose classification was wiped
 # by `enrich --force` (invariant #4 promises "re-run kev" as the fix).
@@ -65,7 +67,7 @@ def kev(file: str | None = None, limit: int | None = None) -> dict:
         vulns = vulns[:limit]
 
     cyber_weight = (load_sectors().get("sectors", {})
-                    .get(KEV_SECTOR, {}).get("weight", 10))
+                    .get(KEV_SECTOR, {}).get("weight", KEV_FIXED_WEIGHT))
     sectors_json = json.dumps([KEV_SECTOR])
     now = now_ts()
 
@@ -80,8 +82,8 @@ def kev(file: str | None = None, limit: int | None = None) -> dict:
                 continue
             is_ransom = str(v.get("knownRansomwareCampaignUse", "")).lower() == "known"
             pub_ts = _date_ts(v.get("dateAdded"))
-            priority = round(cyber_weight * recency_decay(pub_ts, now)
-                             + (RANSOMWARE_BONUS if is_ransom else 0), 4)
+            priority = score_priority(cyber_weight, 0, pub_ts, now,
+                                      flat_bonus=(RANSOMWARE_BONUS if is_ransom else 0.0))
             vendor = v.get("vendorProject", "")
             product = v.get("product", "")
             title = f"{cve} — {v.get('vulnerabilityName', product)}".strip(" —")

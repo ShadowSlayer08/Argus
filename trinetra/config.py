@@ -6,6 +6,7 @@ source or a sector — it only *loads* them.
 """
 from __future__ import annotations
 
+import calendar
 import re
 import time
 from datetime import datetime, timezone
@@ -44,6 +45,15 @@ def load_osint() -> dict:
     return _load("osint.yaml")
 
 
+def load_scoring() -> dict:
+    """Scoring knobs (C3 — INV #1: tuning the decay/cap is data, not a code edit).
+    Fail-soft: a missing scoring.yaml falls back to the in-code defaults."""
+    try:
+        return _load("scoring.yaml")
+    except FileNotFoundError:
+        return {}
+
+
 # --- time helpers -----------------------------------------------------------
 
 def now_ts() -> int:
@@ -67,10 +77,14 @@ def parse_since(since: str | None) -> int | None:
 
 
 def struct_to_ts(struct: time.struct_time | None) -> int | None:
-    """feedparser *_parsed struct_time (UTC) -> unix ts."""
+    """feedparser *_parsed struct_time (UTC) -> unix ts.
+
+    Uses calendar.timegm (C4): the struct is UTC, so mktime (which assumes LOCAL
+    time) minus the non-DST time.timezone offset was an hour off on DST hosts.
+    """
     if not struct:
         return None
     try:
-        return int(time.mktime(struct) - time.timezone)
+        return int(calendar.timegm(struct))
     except (OverflowError, ValueError):
         return None

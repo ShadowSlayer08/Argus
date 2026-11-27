@@ -23,9 +23,17 @@ def _need_db() -> sqlite3.Connection:
 # --- handlers ---------------------------------------------------------------
 
 def cmd_init(args):
+    from . import config_validate
+    problems = config_validate.validate()                 # C2: loud at init, never silent
+    if problems:
+        print(f"[init] config validation FAILED ({len(problems)} problem(s)):")
+        for p in problems:
+            print(f"  - {p}")
+        sys.exit("[init] fix config/*.yaml and re-run init")
     n = db.init()
     print(f"[init] schema ready at {DB_PATH}")
     print(f"[init] synced {n} sources from config/feeds.yaml")
+    print("[init] config validated OK")
 
 
 def cmd_ingest(args):
@@ -172,6 +180,15 @@ def cmd_doctor(args):
               f"{len(load_ioc().get('feeds', {}))} IOC feeds configured")
     except Exception as exc:  # noqa: BLE001
         print(f"  [ERR ] config parse: {exc}")
+
+    from . import config_validate                          # C2: validate shape/types/cross-refs
+    cfg_problems = config_validate.validate()
+    if cfg_problems:
+        print(f"  [ERR ] config validation: {len(cfg_problems)} problem(s)")
+        for p in cfg_problems[:12]:
+            print(f"         - {p}")
+    else:
+        print("  [ok  ] config validation passed")
 
     if not DB_PATH.exists():
         print("\n  [MISS] DB not initialized  ->  python trinetra.py init")

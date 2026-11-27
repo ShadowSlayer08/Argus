@@ -1,0 +1,23 @@
+# TRINETRA scoring knobs (C3).
+# -----------------------------------------------------------------------------
+# INVARIANT #1 (config is data): the priority formula's tunables live here, not
+# as constants in Python. Both the news path and the KEV path score through one
+# function (enrich.score_priority):
+#
+#   priority = sector_weight * (1 + min(india_relevance, bonus_cap)) * recency_decay
+#              + flat_bonus
+#
+# recency_decay halves every `half_life_hours`. The news path passes flat_bonus=0;
+# KEV passes relevance=0 and flat_bonus=kev.ransomware_bonus (when ransomware-linked),
+# which reproduces the historic KEV formula exactly.
+# A missing/partial file falls back to these same defaults (config.load_scoring is
+# fail-soft), so this file is safe to delete or trim.
+# -----------------------------------------------------------------------------
+
+half_life_hours: 48        # priority halves every 2 days
+relevance_bonus_cap: 6     # cap on the additive India-relevance bonus, keeps (1 + bonus) bounded
+baseline_weight: 1         # sector weight for an article that matches no sector
+
+kev:
+  fixed_weight: 10         # weight for CISA KEV items (CISA has no sector weight of its own)
+  ransomware_bonus: 2.0    # added when a KEV CVE is tied to a known ransomware campaign

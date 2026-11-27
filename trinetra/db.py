@@ -50,6 +50,13 @@ def connect() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    # Concurrency (C1): the dashboard is a ThreadingHTTPServer and `serve --auto`
+    # writes (ingest/ioc/geoip/alerts) while requests read. WAL lets readers and a
+    # single writer coexist; busy_timeout waits on a held lock instead of raising
+    # "database is locked". NOTE: journal_mode is a no-op on :memory: DBs (tests).
+    conn.execute("PRAGMA busy_timeout = 5000")
+    conn.execute("PRAGMA journal_mode = WAL")
+    conn.execute("PRAGMA synchronous = NORMAL")
     return conn
 
 

@@ -17,11 +17,14 @@ import json
 import re
 import sqlite3
 
-from .config import load_sectors, now_ts
+from .config import load_scoring, load_sectors, now_ts
 
-HALF_LIFE_HOURS = 48          # priority halves every 2 days
-RELEVANCE_BONUS_CAP = 6       # keep (1 + bonus) bounded
-BASELINE_WEIGHT = 1           # weight for articles that match no sector
+# Scoring tunables now live in config/scoring.yaml (C3, INV #1). Loaded once at
+# import; the .get() defaults are the historic values, so a missing file is fail-soft.
+_SCORING = load_scoring()
+HALF_LIFE_HOURS = _SCORING.get("half_life_hours", 48)        # priority halves every 2 days
+RELEVANCE_BONUS_CAP = _SCORING.get("relevance_bonus_cap", 6)  # keep (1 + bonus) bounded
+BASELINE_WEIGHT = _SCORING.get("baseline_weight", 1)         # weight for articles matching no sector
 
 
 # --- keyword matching -------------------------------------------------------
@@ -118,9 +121,11 @@ def recency_decay(published_ts: int | None, now: int | None = None) -> float:
 
 
 def score_priority(sector_weight: float, relevance: int, published_ts: int | None,
-                   now: int | None = None) -> float:
+                   now: int | None = None, flat_bonus: float = 0.0) -> float:
+    """Unified priority (C3). News passes flat_bonus=0; KEV passes relevance=0 +
+    flat_bonus=ransomware_bonus, which reproduces the historic KEV formula exactly."""
     bonus = min(relevance, RELEVANCE_BONUS_CAP)
-    return round(sector_weight * (1 + bonus) * recency_decay(published_ts, now), 4)
+    return round(sector_weight * (1 + bonus) * recency_decay(published_ts, now) + flat_bonus, 4)
 
 
 # --- pipeline entry ---------------------------------------------------------
