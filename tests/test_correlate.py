@@ -1,8 +1,8 @@
 """Entity correlation graph + cross-layer (IOC) overlay."""
 import json
 
-from trinetra import correlate, ingest_ioc
-from trinetra.config import now_ts
+from argus import correlate, ingest_ioc
+from argus.config import now_ts
 from tests.conftest import insert_article
 
 

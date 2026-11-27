@@ -1,7 +1,7 @@
 """C2 — load-time config validation (shape/type/required + indicator.sector cross-ref)."""
 import pytest
 
-from trinetra import config, config_validate
+from argus import config, config_validate
 
 
 def test_shipped_config_is_valid():

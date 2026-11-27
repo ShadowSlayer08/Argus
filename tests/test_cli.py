@@ -1,7 +1,7 @@
 """CLI wiring — every subcommand parses and is bound to a handler."""
 import pytest
 
-from trinetra import cli
+from argus import cli
 
 
 _ARGVS = [

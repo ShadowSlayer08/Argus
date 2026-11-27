@@ -1,5 +1,5 @@
 """Consensus + verdict math — pure, deterministic. Expected values derived independently."""
-from trinetra.enrich_llm import (
+from argus.enrich_llm import (
     _consensus, _extract_verdict, _max_conf, _min_conf, _confidence_floor,
 )
 

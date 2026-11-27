@@ -2,8 +2,8 @@
 
 Pure computation over the articles table; no model, no network.
 """
-from trinetra import analytics
-from trinetra.config import now_ts
+from argus import analytics
+from argus.config import now_ts
 from tests.conftest import insert_article
 
 

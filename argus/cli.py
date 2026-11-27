@@ -16,7 +16,7 @@ from .seed import DEMO_ARTICLES
 
 def _need_db() -> sqlite3.Connection:
     if not DB_PATH.exists():
-        sys.exit("No DB yet. Run:  python trinetra.py init")
+        sys.exit("No DB yet. Run:  python argus.py init")
     return db.connect()
 
 
@@ -61,7 +61,7 @@ def cmd_kev(args):
         rep = kev(file=args.file, limit=args.limit)
     except Exception as exc:  # noqa: BLE001
         sys.exit(f"[kev] failed: {exc}\n      offline? try:  "
-                 f"python trinetra.py kev --file PATH")
+                 f"python argus.py kev --file PATH")
     retag = f", {rep['retagged']} re-tagged" if rep.get("retagged") else ""
     print(f"[kev] +{rep['added']} new of {rep['total']}{retag} "
           f"({rep['ransomware']} ransomware-linked)")
@@ -103,7 +103,7 @@ def cmd_seed_demo(args):
         conn.commit()
         n = enrich(conn)
         print(f"[seed-demo] +{added} demo articles | enriched {n}")
-        print("[seed-demo] try:  python trinetra.py brief --mode commander")
+        print("[seed-demo] try:  python argus.py brief --mode commander")
     finally:
         conn.close()
 
@@ -132,7 +132,7 @@ def cmd_sources(args):
         print(f"[sources] {len(alive)} alive · {len(dead)} dead/unreachable of {len(rows)} feeds")
         if dead and not alive:
             print("[sources] ALL feeds unreachable — likely no internet in this env, "
-                  "or run `python trinetra.py init` to sync feeds.yaml first.")
+                  "or run `python argus.py init` to sync feeds.yaml first.")
         return
     conn = _need_db()
     try:
@@ -172,7 +172,7 @@ def cmd_stats(args):
 
 def cmd_doctor(args):
     from .config import CONFIG_DIR, load_feeds, load_ioc
-    print("TRINETRA doctor — local system check\n")
+    print("ARGUS doctor — local system check\n")
     for name in ("feeds.yaml", "sectors.yaml", "indicators.yaml", "ioc.yaml", "llm.yaml"):
         print(f"  [{'ok  ' if (CONFIG_DIR / name).exists() else 'MISS'}] config/{name}")
     try:
@@ -191,7 +191,7 @@ def cmd_doctor(args):
         print("  [ok  ] config validation passed")
 
     if not DB_PATH.exists():
-        print("\n  [MISS] DB not initialized  ->  python trinetra.py init")
+        print("\n  [MISS] DB not initialized  ->  python argus.py init")
     else:
         conn = db.connect()
         try:
@@ -204,12 +204,12 @@ def cmd_doctor(args):
             conn.close()
         print(f"\n  [ok  ] DB: {arts} articles · {ev} events · {iocs} IOCs (india {inx}) · {jud} judgments")
         if arts == 0:
-            print("         empty — run: python trinetra.py serve --refresh")
+            print("         empty — run: python argus.py serve --refresh")
 
     from . import geoip
     gp = geoip._csv_path()
     print(f"  [{'ok  ' if gp.exists() else 'MISS'}] GeoIP DB"
-          f"{'' if gp.exists() else '  ->  python trinetra.py geoip --fetch'}")
+          f"{'' if gp.exists() else '  ->  python argus.py geoip --fetch'}")
 
     try:
         from .enrich_llm import available
@@ -305,7 +305,7 @@ def cmd_schedule(args):
     from . import schedule as sch
     p = sch.plan(every_hours=args.every, task_name=args.name, full=not args.no_llm)
     verb = "refresh" if args.no_llm else "refresh --full"
-    print(f"[schedule] {p['platform']}: run `trinetra {verb}` every {p['every_hours']}h\n")
+    print(f"[schedule] {p['platform']}: run `argus {verb}` every {p['every_hours']}h\n")
     print(f"1) wrapper script  {p['project']}/{p['wrapper']}:")
     for ln in p["wrapper_content"].splitlines():
         print("     " + ln)
@@ -464,7 +464,7 @@ def _serve_banner():
         jud = _safe_count(conn, "SELECT COUNT(DISTINCT indicator_id) FROM judgments")
     finally:
         conn.close()
-    print("  +---- TRINETRA -------------------------------------")
+    print("  +---- ARGUS -------------------------------------")
     print(f"  | {arts} articles | {ev} events | {iocs} IOCs (india {inx}) | {jud} judgments")
     print("  +---------------------------------------------------")
 
@@ -504,7 +504,7 @@ def cmd_enrich_llm(args):
         from . import enrich_llm
         if enrich_llm.available(args.host) is None:
             sys.exit(f"[llm] Ollama not reachable at {args.host}. Start it (`ollama serve`) "
-                     f"and pull a model. The rest of TRINETRA works without it.")
+                     f"and pull a model. The rest of ARGUS works without it.")
         print(f"[llm] summarizing via {args.model} (local)...")
         rep = enrich_llm.enrich_llm(conn, host=args.host, model=args.model,
                                     limit=args.limit, force=args.force)
@@ -583,7 +583,7 @@ def cmd_cluster(args):
                 sys.exit(f"[cluster] embedder not reachable at {args.host}. Start it "
                          f"(`ollama serve`) + pull the embed model (`ollama pull bge-m3`). "
                          f"Re-cluster cached vectors offline with --events-only. "
-                         f"The rest of TRINETRA works without it.")
+                         f"The rest of ARGUS works without it.")
             print(f"[cluster] embed new + build events (cos>={args.threshold}, window {args.since})...")
             rep = cluster.cluster(conn, host=args.host, model=args.model,
                                   threshold=args.threshold, window_days=args.window_days,
@@ -629,8 +629,8 @@ def cmd_ioc(args):
             reps = [iocmod.ingest_ioc(args.feed, file=args.file, limit=args.limit)]
     except Exception as exc:  # noqa: BLE001
         sys.exit(f"[ioc] failed: {exc}\n      offline? try:  "
-                 f"python trinetra.py ioc --feed feodo --file PATH  "
-                 f"(or: python trinetra.py seed-ioc)")
+                 f"python argus.py ioc --feed feodo --file PATH  "
+                 f"(or: python argus.py seed-ioc)")
     for rep in reps:
         if rep.get("error"):
             print(f"[ioc] {rep['feed']:<10} skipped ({rep['error']})")
@@ -668,7 +668,7 @@ def cmd_seed_ioc(args):
         db.init()
     rep = iocmod.seed_ioc()
     print(f"[seed-ioc] +{rep['seeded']} demo IOCs ({rep['india_nexus']} on Indian networks)")
-    print("[seed-ioc] try:  python trinetra.py ioc   |   open the Threats tab in `serve`")
+    print("[seed-ioc] try:  python argus.py ioc   |   open the Threats tab in `serve`")
 
 
 def cmd_geoip(args):
@@ -722,7 +722,7 @@ def cmd_ask(args):
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="trinetra",
+        prog="argus",
         description="Local, offline-first diplomatic & threat-intel dashboard for India.")
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -875,14 +875,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     psc = sub.add_parser("schedule", help="generate a Task-Scheduler/cron entry for unattended `refresh`")
     psc.add_argument("--every", type=int, default=6, metavar="HOURS", help="interval in hours (default 6)")
-    psc.add_argument("--name", default="TrinetraRefresh", help="scheduled-task name")
+    psc.add_argument("--name", default="ArgusRefresh", help="scheduled-task name")
     psc.add_argument("--no-llm", action="store_true", help="schedule `refresh` without --full (skip LLM layers)")
     psc.add_argument("--install", action="store_true", help="write wrapper + register the task (Windows only)")
     psc.set_defaults(func=cmd_schedule)
 
     pex = sub.add_parser("export", help="export the INTSUM to a file (Markdown / HTML / PDF)")
     pex.add_argument("--format", choices=["md", "html", "both", "pdf", "all"], default="both",
-                     help="pdf needs fpdf2 (pip install trinetra[pdf]); all = md+html+pdf")
+                     help="pdf needs fpdf2 (pip install argus[pdf]); all = md+html+pdf")
     pex.add_argument("--out", default="reports", help="output directory (default: reports/)")
     pex.add_argument("--since", default="7d")
     pex.set_defaults(func=cmd_export)

@@ -1,8 +1,8 @@
 """Phase-0 safety fixes: C1 (WAL/busy_timeout), C3 (scoring config), C4 (DST-correct ts)."""
 import time
 
-from trinetra import db, enrich
-from trinetra.config import load_scoring, struct_to_ts
+from argus import db, enrich
+from argus.config import load_scoring, struct_to_ts
 
 
 # --- C1: concurrency pragmas -------------------------------------------------

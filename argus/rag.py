@@ -68,7 +68,7 @@ def ask(conn: sqlite3.Connection, question: str, *, host: str | None = None,
     embed_llm = cb.llm_for("embed")
     # serving does NOT embed (that's a cluster/judge concern) — just require an index
     if not _vector_count(conn, embed_llm.embed_model):
-        return {"error": "no embeddings yet — run `python trinetra.py cluster` first.",
+        return {"error": "no embeddings yet — run `python argus.py cluster` first.",
                 "answer": None, "sources": [], "retrieved": []}
     qvec = cb.embed(question)
     if not qvec:

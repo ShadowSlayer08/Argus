@@ -1,16 +1,16 @@
-"""Local web dashboard — the GUI front end for TRINETRA.
+"""Local web dashboard — the GUI front end for ARGUS.
 
 Backlog #8 ("optional local web viewer"). Pure stdlib (http.server) so it adds
 NO dependency and never leaves the box (INV #7: stay local). Binds 127.0.0.1.
 
-The page lives in trinetra/static/{index.html,style.css,app.js}; web.py serves
+The page lives in argus/static/{index.html,style.css,app.js}; web.py serves
 those and bakes the current payload into index.html on load (the /*__DATA__*/null
 token). LIVE: the page re-fetches /api/data on an interval. Three views (INV #8):
 COMMANDER BLUF, DETAILED INTSUM, and EVENTS (clustered "N outlets -> one story"
 with cross-cluster framing spread). Data is baked so it also renders as a static
 snapshot without the server.
 
-    python trinetra.py serve            # http://127.0.0.1:8787
+    python argus.py serve            # http://127.0.0.1:8787
 """
 from __future__ import annotations
 
@@ -258,7 +258,7 @@ def render_page(data: dict) -> str:
 
 
 class _Handler(BaseHTTPRequestHandler):
-    server_version = "TRINETRA/1.0"
+    server_version = "ARGUS/1.0"
 
     def _send(self, body: bytes, ctype: str):
         self.send_response(200)
@@ -404,7 +404,7 @@ def serve(port: int = DEFAULT_PORT, since: str = "7d", open_browser: bool = True
     httpd = ThreadingHTTPServer((HOST, port), _Handler)
     httpd.since = since
     url = f"http://{HOST}:{port}"
-    print(f"[serve] TRINETRA dashboard -> {url}  (Ctrl-C to stop)")
+    print(f"[serve] ARGUS dashboard -> {url}  (Ctrl-C to stop)")
     print(f"[serve] local only, bound to {HOST} — nothing leaves the box")
     if auto_min and auto_min > 0:
         threading.Thread(target=_auto_refresh_loop, args=(auto_min,), daemon=True).start()

@@ -1,8 +1,8 @@
 """'What changed' digest — snapshots + deltas (newly-firing, new items, baseline)."""
 import json
 
-from trinetra import digest
-from trinetra.config import now_ts
+from argus import digest
+from argus.config import now_ts
 from tests.conftest import insert_article
 
 

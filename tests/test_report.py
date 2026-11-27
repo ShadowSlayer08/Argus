@@ -3,8 +3,8 @@ import os
 
 import pytest
 
-from trinetra import report
-from trinetra.config import now_ts
+from argus import report
+from argus.config import now_ts
 from tests.conftest import insert_article
 
 try:
@@ -26,7 +26,7 @@ def test_build_dedupes_and_renders(conn):
     assert titles.count("India signs defence pact") + titles.count("India signs defence pact!") == 1
 
     md = report.to_markdown(d)
-    assert "TRINETRA INTSUM" in md and "BLUF" in md and "India signs defence pact" in md
+    assert "ARGUS INTSUM" in md and "BLUF" in md and "India signs defence pact" in md
 
     ht = report.to_html(d)
     assert ht.startswith("<!DOCTYPE html>") and ht.rstrip().endswith("</html>")

@@ -1,12 +1,12 @@
 """Scheduler-entry generation (Windows Task Scheduler / cron) — pure string plan."""
-from trinetra import schedule
+from argus import schedule
 
 
 def test_windows_plan():
     p = schedule.plan(every_hours=6, platform="win32", python="py.exe", project_dir=".")
     assert p["windows"] and p["platform"] == "Windows Task Scheduler"
     assert p["wrapper"].endswith(".bat")
-    assert "trinetra.py refresh --full" in p["wrapper_content"]
+    assert "argus.py refresh --full" in p["wrapper_content"]
     assert "schtasks /Create" in p["register"] and "/MO 6" in p["register"]
     assert "schtasks /Delete" in p["remove"]
 
@@ -21,7 +21,7 @@ def test_linux_plan_is_cron():
 
 def test_no_llm_drops_full():
     p = schedule.plan(full=False, platform="linux", project_dir=".")
-    assert "trinetra.py refresh " in p["wrapper_content"]
+    assert "argus.py refresh " in p["wrapper_content"]
     assert "refresh --full" not in p["wrapper_content"]
 
 

@@ -1,6 +1,6 @@
 """OSINT collectors — normalization, insert, dedupe. Fetch is mocked (no network)."""
-from trinetra import collect_osint as osint
-from trinetra.config import now_ts
+from argus import collect_osint as osint
+from argus.config import now_ts
 
 HN = {"hits": [
     {"title": "India CERT-In warns of flaw", "url": "https://x.test/a",

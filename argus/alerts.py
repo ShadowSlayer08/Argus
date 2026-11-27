@@ -105,7 +105,7 @@ def mark_seen(conn: sqlite3.Connection) -> None:
 
 def _notify(alert: dict) -> None:
     print(f"  [ALERT] {alert['kind'].upper()}: {alert['title']}")
-    _desktop_toast("TRINETRA alert", f"{alert['kind']}: {alert['title']}")
+    _desktop_toast("ARGUS alert", f"{alert['kind']}: {alert['title']}")
 
 
 _SAFE = re.compile(r"[^A-Za-z0-9 ._:/#+\-]")               # neutralize untrusted text for the shell
@@ -124,7 +124,7 @@ def _desktop_toast(title: str, body: str) -> None:
         f"$n.Item(0).AppendChild($x.CreateTextNode('{t}'))>$null;"
         f"$n.Item(1).AppendChild($x.CreateTextNode('{b}'))>$null;"
         "$o=[Windows.UI.Notifications.ToastNotification]::new($x);"
-        "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('TRINETRA').Show($o)"
+        "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('ARGUS').Show($o)"
     )
     try:
         subprocess.run(["powershell", "-NoProfile", "-Command", ps],

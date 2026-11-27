@@ -1,6 +1,6 @@
 """Analyst annotations — module + web payload integration (Phase 14)."""
-from trinetra import notes, web
-from trinetra.config import now_ts
+from argus import notes, web
+from argus.config import now_ts
 from tests.conftest import insert_article
 
 

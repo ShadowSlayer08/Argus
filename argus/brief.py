@@ -77,7 +77,7 @@ def commander(conn, since="7d", sector=None, country=None, region=None, top=10):
 
     caption = _filter_caption(since, sector, country, region, labels)
     console.print(Panel.fit(
-        "[bold]TRINETRA — COMMANDER BRIEF[/bold]\n"
+        "[bold]ARGUS — COMMANDER BRIEF[/bold]\n"
         f"[dim]{caption}[/dim]",
         box=box.DOUBLE, border_style="cyan"))
 
@@ -120,7 +120,7 @@ def detailed(conn, since="7d", sector=None, country=None, region=None, top=40):
 
     caption = _filter_caption(since, sector, country, region, labels)
     console.print(Panel.fit(
-        "[bold]TRINETRA — DETAILED INTSUM[/bold]\n"
+        "[bold]ARGUS — DETAILED INTSUM[/bold]\n"
         f"[dim]{caption} · {len(arts)} items[/dim]",
         box=box.DOUBLE, border_style="cyan"))
 

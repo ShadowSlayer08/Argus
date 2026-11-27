@@ -3,9 +3,9 @@ import json
 
 import pytest
 
-from trinetra import cluster
-from trinetra.enrich_llm import _evidence
-from trinetra.config import now_ts
+from argus import cluster
+from argus.enrich_llm import _evidence
+from argus.config import now_ts
 from tests.conftest import FakeLLM, insert_article
 
 

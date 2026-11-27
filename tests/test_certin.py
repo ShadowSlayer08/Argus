@@ -1,7 +1,7 @@
 """CERT-In advisory scraper — HTML extraction + pre-classified insertion (offline)."""
 import json
 
-from trinetra import ingest_certin
+from argus import ingest_certin
 
 # A representative CERT-In listing: ID in link text, ID only in the href (VLCODE),
 # an absolute CIAD link, a non-advisory nav link, and a duplicate ID.

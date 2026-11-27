@@ -27,7 +27,7 @@ from datetime import datetime, timezone
 from .config import load_ioc, now_ts, parse_since
 from .db import connect
 
-_UA = {"User-Agent": "trinetra/1.0"}
+_UA = {"User-Agent": "argus/1.0"}
 
 
 # --- migration (additive + idempotent; mirrors cluster/enrich_llm.migrate) ---

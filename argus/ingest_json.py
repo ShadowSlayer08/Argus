@@ -54,7 +54,7 @@ def _load_kev(file: str | None) -> dict:
     if file:
         with open(file, "r", encoding="utf-8") as fh:
             return json.load(fh)
-    req = urllib.request.Request(KEV_URL, headers={"User-Agent": "trinetra/1.0"})
+    req = urllib.request.Request(KEV_URL, headers={"User-Agent": "argus/1.0"})
     with urllib.request.urlopen(req, timeout=30) as resp:
         return json.loads(resp.read().decode("utf-8"))
 

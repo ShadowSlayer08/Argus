@@ -3,12 +3,12 @@ import sqlite3
 
 import pytest
 
-from trinetra import db
+from argus import db
 
 
 @pytest.fixture
 def conn():
-    """An in-memory DB with the TRINETRA schema (foreign keys on)."""
+    """An in-memory DB with the ARGUS schema (foreign keys on)."""
     c = sqlite3.connect(":memory:")
     c.row_factory = sqlite3.Row
     c.execute("PRAGMA foreign_keys = ON")
@@ -34,7 +34,7 @@ def insert_article(conn, *, id=None, title="t", summary="", source="Src", cluste
 
 
 class FakeLLM:
-    """A deterministic stand-in for trinetra.llm.LLM — no network.
+    """A deterministic stand-in for argus.llm.LLM — no network.
 
     embed() returns a small reproducible vector from the text; generate()/json()
     return whatever the test queued. embed_model/model are set so model-matched

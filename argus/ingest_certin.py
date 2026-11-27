@@ -93,7 +93,7 @@ def extract(html_text: str, base_url: str = CERTIN_URL) -> list:
 
 
 def _fetch(url: str, timeout: int = 25) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": "trinetra/1.0"})
+    req = urllib.request.Request(url, headers={"User-Agent": "argus/1.0"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.read().decode("utf-8", "replace")
 

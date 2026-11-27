@@ -27,7 +27,7 @@ from .config import ROOT, load_osint, now_ts
 from .db import connect
 from .enrich import enrich
 
-_UA = {"User-Agent": "Mozilla/5.0 trinetra-osint/1.0"}
+_UA = {"User-Agent": "Mozilla/5.0 argus-osint/1.0"}
 
 _INSERT = """
 INSERT OR IGNORE INTO articles
@@ -42,7 +42,7 @@ def _fetch_json(url: str):
         return json.loads(r.read().decode("utf-8", "replace"))
 
 
-_CACHE = ROOT / ".trinetra-cache" / "osint"
+_CACHE = ROOT / ".argus-cache" / "osint"
 
 
 def _cached_json(url: str, *, ttl: int = 1800, retries: int = 2):
@@ -50,7 +50,7 @@ def _cached_json(url: str, *, ttl: int = 1800, retries: int = 2):
 
     For rate-limited APIs (GDELT 429s constantly). Fresh cache avoids the hit
     entirely; on a 429 we back off and retry, then fall back to stale cache so the
-    firehose still lands. .trinetra-cache/ is gitignored.
+    firehose still lands. .argus-cache/ is gitignored.
     """
     try:
         _CACHE.mkdir(parents=True, exist_ok=True)

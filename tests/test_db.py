@@ -1,6 +1,6 @@
 """DB maintenance — retention prune + VACUUM."""
-from trinetra import db
-from trinetra.config import now_ts
+from argus import db
+from argus.config import now_ts
 from tests.conftest import insert_article
 
 

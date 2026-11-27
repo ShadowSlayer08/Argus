@@ -72,7 +72,7 @@ def build(conn: sqlite3.Connection, since: str = "7d") -> dict:
 # --- Markdown ---------------------------------------------------------------
 
 def to_markdown(d: dict) -> str:
-    L = [f"# TRINETRA INTSUM — {d['generated']}",
+    L = [f"# ARGUS INTSUM — {d['generated']}",
          f"*window {d['since']} · local · offline · no fabrication*", ""]
     s = d["stats"]
     L.append(f"**{s['articles']} items analysed · {s['firing']} indicators firing · "
@@ -157,8 +157,8 @@ def to_html(d: dict) -> str:
     s = d["stats"]
     p = ['<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">',
          '<meta name="viewport" content="width=device-width, initial-scale=1">',
-         f"<title>TRINETRA INTSUM {_e(d['generated'])}</title><style>{_CSS}</style></head><body>"]
-    p.append(f"<h1>TRINETRA INTSUM</h1><div class='sub'>{_e(d['generated'])} · window {_e(d['since'])} "
+         f"<title>ARGUS INTSUM {_e(d['generated'])}</title><style>{_CSS}</style></head><body>"]
+    p.append(f"<h1>ARGUS INTSUM</h1><div class='sub'>{_e(d['generated'])} · window {_e(d['since'])} "
              "· local · offline · no fabrication</div>")
     p.append("<div class='kpi'>"
              f"<div><b>{s['articles']}</b><br><span>items</span></div>"
@@ -218,7 +218,7 @@ def to_html(d: dict) -> str:
         p.append("<h2>Momentum (48h vs prior)</h2><p>" + ", ".join(
             f"{_e(m['sector'])} {'+' if m['delta'] > 0 else ''}{m['delta']}" for m in d["momentum"]) + "</p>")
 
-    p.append("<div class='foot'>TRINETRA · local &amp; offline · no cloud · no telemetry · "
+    p.append("<div class='foot'>ARGUS · local &amp; offline · no cloud · no telemetry · "
              "hosting geography is not attack telemetry · estimative language per ICD 203</div></body></html>")
     return "".join(p)
 
@@ -272,7 +272,7 @@ def to_pdf(d: dict, path) -> str:
         pdf.set_text_color(*(84, 98, 122) if dim else (30, 35, 50))
         line(t, 5)
 
-    h1("TRINETRA INTSUM")
+    h1("ARGUS INTSUM")
     body(f"{d['generated']} - window {d['since']} - local - offline - no fabrication", dim=True, size=8)
     s = d["stats"]
     body(f"{s['articles']} items analysed | {s['firing']} firing | {s['events']} events | "
@@ -324,7 +324,7 @@ def to_pdf(d: dict, path) -> str:
         body(", ".join(f"{m['sector']} {'+' if m['delta'] > 0 else ''}{m['delta']}" for m in d["momentum"]))
 
     pdf.ln(3)
-    body("TRINETRA - local & offline - no cloud - no telemetry - hosting geography is not "
+    body("ARGUS - local & offline - no cloud - no telemetry - hosting geography is not "
          "attack telemetry - estimative language per ICD 203", dim=True, size=7)
     pdf.output(str(path))
     return str(path)
@@ -341,13 +341,13 @@ def export(conn: sqlite3.Connection, *, fmt: str = "both", out: str = ".", since
     base.mkdir(parents=True, exist_ok=True)
     paths = []
     if fmt in ("md", "both", "all"):
-        fp = base / f"trinetra-intsum-{stamp}.md"
+        fp = base / f"argus-intsum-{stamp}.md"
         fp.write_text(to_markdown(data), encoding="utf-8")
         paths.append(str(fp))
     if fmt in ("html", "both", "all"):
-        fp = base / f"trinetra-intsum-{stamp}.html"
+        fp = base / f"argus-intsum-{stamp}.html"
         fp.write_text(to_html(data), encoding="utf-8")
         paths.append(str(fp))
     if fmt in ("pdf", "all"):
-        paths.append(to_pdf(data, base / f"trinetra-intsum-{stamp}.pdf"))
+        paths.append(to_pdf(data, base / f"argus-intsum-{stamp}.pdf"))
     return paths

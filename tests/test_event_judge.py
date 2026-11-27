@@ -1,8 +1,8 @@
 """Event-level estimative judgments — WEP + confidence floor, stored per event."""
 import json
 
-from trinetra import enrich_llm, cluster
-from trinetra.config import now_ts
+from argus import enrich_llm, cluster
+from argus.config import now_ts
 from tests.conftest import FakeLLM
 
 

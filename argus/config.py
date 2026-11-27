@@ -16,7 +16,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG_DIR = ROOT / "config"
-DB_PATH = ROOT / "trinetra.db"
+DB_PATH = ROOT / "argus.db"
 
 
 def _load(name: str) -> dict:

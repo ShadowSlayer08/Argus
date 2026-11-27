@@ -3,8 +3,8 @@ import json
 
 import pytest
 
-from trinetra import rag, cluster
-from trinetra.config import now_ts
+from argus import rag, cluster
+from argus.config import now_ts
 from tests.conftest import FakeLLM, insert_article
 
 

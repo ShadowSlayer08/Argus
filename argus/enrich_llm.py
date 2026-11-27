@@ -1,7 +1,7 @@
-"""TRINETRA's LLM enrichment layer — the intel-specific consumer of the brain.
+"""ARGUS's LLM enrichment layer — the intel-specific consumer of the brain.
 
 Transport, config, local-only enforcement and fail-soft behavior all live in
-trinetra/llm.py (the shared brain). This module owns only the intel tradecraft:
+argus/llm.py (the shared brain). This module owns only the intel tradecraft:
   * per-article LLM summary + stance/bias   -> articles.llm_summary / stance / bias
   * estimative judgment per FIRING indicator, grounded ONLY in the evidence that
     made it fire, in Words-of-Estimative-Probability language + a confidence

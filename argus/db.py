@@ -46,7 +46,24 @@ CREATE INDEX IF NOT EXISTS idx_articles_priority  ON articles(priority);
 """
 
 
+_LEGACY_DB = DB_PATH.with_name("trinetra.db")
+
+
+def _adopt_legacy_db() -> None:
+    """One-time migration (R5): adopt a pre-rename trinetra.db (+ WAL sidecars) as
+    argus.db so existing data survives the TRINETRA -> ARGUS rename. No-op once
+    argus.db exists or no legacy file is present."""
+    if DB_PATH.exists() or not _LEGACY_DB.exists():
+        return
+    for suf in ("", "-wal", "-shm"):
+        src = _LEGACY_DB.with_name(_LEGACY_DB.name + suf)
+        if src.exists():
+            src.rename(DB_PATH.with_name(DB_PATH.name + suf))
+    print(f"[argus] adopted legacy trinetra.db -> {DB_PATH.name}")
+
+
 def connect() -> sqlite3.Connection:
+    _adopt_legacy_db()
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")

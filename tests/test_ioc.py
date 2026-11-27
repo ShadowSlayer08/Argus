@@ -7,8 +7,8 @@ import json
 
 import pytest
 
-from trinetra import ingest_ioc as ioc
-from trinetra.config import now_ts
+from argus import ingest_ioc as ioc
+from argus.config import now_ts
 
 
 # --- container flattening ---------------------------------------------------

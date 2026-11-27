@@ -1,4 +1,4 @@
-const INITIAL = (typeof window!=="undefined" && window.__TRINETRA__) || null;
+const INITIAL = (typeof window!=="undefined" && window.__ARGUS__) || null;
 let DATA = INITIAL || {stats:{},status:{},top:[],sectors:[],indicators:[],momentum:[],coverage:[],judgments:[],events:[]};
 let VIEW="commander", SINCE=(DATA.since||"7d"), AUTO=true, TIMER=null;
 let RF="all", SF="", Q="", EVDIV=false, lastFetch=Date.now(), online=true, HEALTH={};
@@ -110,7 +110,7 @@ function kpis(){const s=DATA.stats||{};return `<div class="strip">
   <div class="kpi india"><div class="v mono">${s.india||0}</div><div class="k">INDIA-RELEVANT</div></div>
   <div class="kpi"><div class="v mono">${s.world||0}</div><div class="k">WORLD</div></div>
   <div class="kpi"><div class="v mono">${(DATA.judgments||[]).length}</div><div class="k">LLM JUDGMENTS</div></div></div>`;}
-function judgesHtml(){const js=DATA.judgments||[];if(!js.length)return `<div class="empty">No LLM judgments yet &mdash; run <span class="kbd">python trinetra.py judge</span> (local, grounded, never fabricated).</div>`;
+function judgesHtml(){const js=DATA.judgments||[];if(!js.length)return `<div class="empty">No LLM judgments yet &mdash; run <span class="kbd">python argus.py judge</span> (local, grounded, never fabricated).</div>`;
   return js.map(j=>`<div class="jud firing" data-action="judgment" data-id="${esc(j.indicator_id)}"><div class="top">
      <span class="nm">${esc(j.name)}</span><span class="wep ${WEPCLS[j.probability]||'p3'}">${esc(j.probability||'-')}</span>${cmeter(j.confidence)}${agBadge(j)}</div>
      <div class="body">${esc(j.text)}</div></div>`).join("");}
@@ -143,8 +143,8 @@ function widenEmpty(msg,cmd){   // honest, actionable empty state: offers to wid
   return `<div class="empty">${msg}<div class="emptyacts">${btns}${cmd?`<span class="kbd">${esc(cmd)}</span>`:''}</div></div>`;}
 function emptyEvents(){
   const tot=(DATA.totals||{}).events||0, win=(DATA.stats||{}).events||0;
-  if(tot>win) return widenEmpty(`No events in the last <b>${esc(DATA.since||'7d')}</b> &mdash; <b>${tot}</b> exist in the full history (clustering hasn't run on recent items).`,"python trinetra.py cluster");
-  return `<div class="empty">No multi-source events yet &mdash; run <span class="kbd">python trinetra.py cluster</span> (needs the local embedder; the rest of the dashboard works without it).</div>`;}
+  if(tot>win) return widenEmpty(`No events in the last <b>${esc(DATA.since||'7d')}</b> &mdash; <b>${tot}</b> exist in the full history (clustering hasn't run on recent items).`,"python argus.py cluster");
+  return `<div class="empty">No multi-source events yet &mdash; run <span class="kbd">python argus.py cluster</span> (needs the local embedder; the rest of the dashboard works without it).</div>`;}
 function renderEventsList(){const el=document.getElementById("evlist");if(!el)return;const evs=filteredEvents();
   el.innerHTML=evs.map(eventCard).join("")||emptyEvents();
   const c=document.getElementById("evcount");if(c)c.textContent=evs.length+" clustered";}
@@ -421,7 +421,7 @@ function iocMap(io){   // India attack map: hosting choropleth + animated inboun
     <div class="dmeta">Where malicious infrastructure from open feeds is hosted, centred on India — <b>hosting geography, not live attack telemetry</b>. Observed counts, never fabricated.</div></div>`;}
 function renderThreats(){const io=DATA.iocs;
   if(!DATA.has_iocs||!io)return `<div class="section"><div class="h"><span class="t">Threat infrastructure &mdash; abuse.ch</span></div>
-    <div class="empty">No IOCs yet &mdash; run <span class="kbd">python trinetra.py ioc</span> (live) or <span class="kbd">python trinetra.py seed-ioc</span> (offline). Feeds: Feodo Tracker, ThreatFox, URLhaus.</div></div>`;
+    <div class="empty">No IOCs yet &mdash; run <span class="kbd">python argus.py ioc</span> (live) or <span class="kbd">python argus.py seed-ioc</span> (offline). Feeds: Feodo Tracker, ThreatFox, URLhaus.</div></div>`;
   const kpi=`<div class="strip">
     <div class="kpi india"><div class="v mono">${io.india_nexus||0}</div><div class="k">ON INDIAN NETWORKS</div></div>
     <div class="kpi"><div class="v mono">${io.total||0}</div><div class="k">FEED INDICATORS</div></div>
@@ -468,7 +468,7 @@ function renderThreats(){const io=DATA.iocs;
 const VIEWS={commander:renderCommander,detailed:renderDetailed,events:renderEvents,graph:renderGraph,threats:renderThreats,ask:renderAsk};
 function render(){document.getElementById("stage").innerHTML=(VIEWS[VIEW]||renderCommander)();
   if(VIEW==="detailed")renderRows();if(VIEW==="events")renderEventsList();if(VIEW==="graph")drawGraph();healthStrip();
-  document.getElementById("foot").innerHTML="TRINETRA &middot; local &amp; offline &middot; no cloud &middot; no telemetry &middot; "
+  document.getElementById("foot").innerHTML="ARGUS &middot; local &amp; offline &middot; no cloud &middot; no telemetry &middot; "
     +(DATA.has_llm?"LLM layer active":"LLM layer idle")+" &middot; window "+esc(SINCE||"all")
     +" &middot; <span class='kbd'>c</span>/<span class='kbd'>d</span>/<span class='kbd'>e</span>/<span class='kbd'>g</span>/<span class='kbd'>t</span>/<span class='kbd'>a</span> views, <span class='kbd'>/</span> search, <span class='kbd'>r</span> refresh";
   writeHash();}

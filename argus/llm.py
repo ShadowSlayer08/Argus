@@ -1,6 +1,6 @@
 """Compatibility shim — the brain now lives in the standalone `cyberbrain` package.
 
-The model brain was lifted out of TRINETRA so every cyber tool can share it
+The model brain was lifted out of ARGUS so every cyber tool can share it
 (`from cyberbrain import cyber`). This module re-exports the same names so the
 in-repo `from .llm import LLM, cyber, load_config` call sites keep working
 unchanged. New code should import from `cyberbrain` directly.

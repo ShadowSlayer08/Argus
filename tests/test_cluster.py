@@ -1,7 +1,7 @@
 """Vector math + clustering — pure, deterministic."""
 import math
 
-from trinetra.cluster import cosine, _unit, _dot, _components, query_similar
+from argus.cluster import cosine, _unit, _dot, _components, query_similar
 
 
 def test_cosine_basic():
@@ -44,7 +44,7 @@ def test_components_time_gate_blocks_far_apart():
 
 
 def test_query_similar_ranks_and_thresholds(conn):
-    from trinetra.cluster import migrate
+    from argus.cluster import migrate
     import json
     migrate(conn)
     def vec(v):

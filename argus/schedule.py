@@ -1,7 +1,7 @@
 """Generate an unattended-refresh scheduler entry (Windows Task Scheduler / cron).
 
-TRINETRA has no daemon; scheduling is delegated to the OS. This builds a small
-wrapper script (cd into the project, run `trinetra refresh`) plus the exact
+ARGUS has no daemon; scheduling is delegated to the OS. This builds a small
+wrapper script (cd into the project, run `argus refresh`) plus the exact
 Task-Scheduler / cron command to register it on an interval. Pure string
 generation — the plan is printed for the user to run; `schedule --install`
 registers it on Windows. Config is data; nothing here talks to the network.
@@ -12,9 +12,9 @@ import sys
 from pathlib import Path
 
 
-def plan(*, every_hours: int = 6, task_name: str = "TrinetraRefresh", full: bool = True,
+def plan(*, every_hours: int = 6, task_name: str = "ArgusRefresh", full: bool = True,
          python: str | None = None, project_dir=None, platform: str | None = None) -> dict:
-    """Build the scheduler plan for `trinetra refresh` every N hours.
+    """Build the scheduler plan for `argus refresh` every N hours.
 
     platform defaults to sys.platform (pass 'win32' / 'linux' to build either)."""
     platform = platform or sys.platform
@@ -28,7 +28,7 @@ def plan(*, every_hours: int = 6, task_name: str = "TrinetraRefresh", full: bool
         wrapper = f"{task_name}.bat"
         content = ("@echo off\r\n"
                    f'cd /d "{project}"\r\n'
-                   f'"{python}" trinetra.py {refresh} >> "{project}\\{task_name}.log" 2>&1\r\n')
+                   f'"{python}" argus.py {refresh} >> "{project}\\{task_name}.log" 2>&1\r\n')
         register = (f'schtasks /Create /TN "{task_name}" /SC HOURLY /MO {every_hours} '
                     f'/TR "\\"{project}\\{wrapper}\\"" /F')
         remove = f'schtasks /Delete /TN "{task_name}" /F'
@@ -37,7 +37,7 @@ def plan(*, every_hours: int = 6, task_name: str = "TrinetraRefresh", full: bool
         wrapper = f"{task_name}.sh"
         content = ("#!/bin/sh\n"
                    f'cd "{project}" || exit 1\n'
-                   f'"{python}" trinetra.py {refresh} >> "{project}/{task_name}.log" 2>&1\n')
+                   f'"{python}" argus.py {refresh} >> "{project}/{task_name}.log" 2>&1\n')
         cron = f"7 */{every_hours} * * *"
         register = (f'( crontab -l 2>/dev/null | grep -v "# {task_name}$"; '
                     f'echo "{cron} \\"{project}/{wrapper}\\"  # {task_name}" ) | crontab -')

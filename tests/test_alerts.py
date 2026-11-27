@@ -1,6 +1,6 @@
 """Alerting tripwires — create, dedupe, resolve, recur, contested, mark-seen."""
-from trinetra import alerts
-from trinetra.config import now_ts
+from argus import alerts
+from argus.config import now_ts
 
 
 def _firing(monkeypatch, firing_ids):
@@ -29,7 +29,7 @@ def test_check_resolves_then_recurs(conn, monkeypatch):
 
 def test_contested_event_alert(conn, monkeypatch):
     _firing(monkeypatch, [])
-    from trinetra import cluster
+    from argus import cluster
     cluster.migrate(conn)
     conn.execute(
         "INSERT INTO events (id, title, size, members, spread, divergence, created_ts, top_priority) "

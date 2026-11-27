@@ -1,7 +1,7 @@
 """Offline GeoIP — resolve an IP to a country. No API, no key, pure stdlib.
 
 Uses a local IP-range→country CSV (free, CC-BY: sapics/ip-location-db, dbip).
-Download once with `python trinetra.py geoip --fetch`; thereafter fully offline
+Download once with `python argus.py geoip --fetch`; thereafter fully offline
 (INV #7). Lookup is a binary search over the sorted ranges — instant even for
 the 60k+ IOC table. Country-only (no ASN); enough to light up the map and the
 india-nexus flag for the tens of thousands of bare-IP indicators.
@@ -17,7 +17,7 @@ from pathlib import Path
 
 from .config import ROOT, load_ioc
 
-_UA = {"User-Agent": "trinetra/1.0"}
+_UA = {"User-Agent": "argus/1.0"}
 _DEFAULT_URL = ("https://raw.githubusercontent.com/sapics/ip-location-db/main/"
                 "dbip-country/dbip-country-ipv4.csv")
 _DEFAULT_CSV = "data/geoip-country-ipv4.csv"
@@ -99,7 +99,7 @@ def backfill(conn: sqlite3.Connection, *, db: dict | None = None, limit: int | N
     from . import ingest_ioc                              # local import: avoid any cycle
     db = db if db is not None else load()
     if db is None:
-        return {"error": f"no geoip db at {_csv_path()} — run: python trinetra.py geoip --fetch"}
+        return {"error": f"no geoip db at {_csv_path()} — run: python argus.py geoip --fetch"}
     ingest_ioc.migrate(conn)
     india_asns = ingest_ioc._india_asns()
     rows = conn.execute(

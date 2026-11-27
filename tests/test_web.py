@@ -1,6 +1,6 @@
 """web.collect end-to-end payload, the <script> bake-guard, and _safe_json."""
-from trinetra import web
-from trinetra.config import now_ts
+from argus import web
+from argus.config import now_ts
 from tests.conftest import insert_article
 
 
@@ -31,7 +31,7 @@ def test_safe_json():
 
 
 def test_search_across_content(conn):
-    from trinetra import ingest_ioc
+    from argus import ingest_ioc
     insert_article(conn, id=1, title="Lazarus hits Indian bank", summary="apt", region="india",
                    ts=now_ts() - 3600, link="https://x/1")
     insert_article(conn, id=2, title="unrelated rupee news", ts=now_ts() - 3600, link="https://x/2")

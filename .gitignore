@@ -9,18 +9,20 @@ build/
 dist/
 
 # Local data / caches (regenerable: init -> seed-demo -> cluster -> judge)
-trinetra.db
+argus.db
+trinetra.db        # legacy name, adopted -> argus.db on first run
 *.db-wal
 *.db-shm
 *.db-journal
 .overseer-cache/
-.trinetra-cache/
-# downloaded GeoIP DB (regenerate: trinetra.py geoip --fetch)
+.argus-cache/
+.trinetra-cache/   # legacy
+# downloaded GeoIP DB (regenerate: argus.py geoip --fetch)
 data/
 
 # Tooling output
 graphify-out/
-# exported INTSUM files (regenerate: trinetra.py export)
+# exported INTSUM files (regenerate: argus.py export)
 reports/
 
 # Editor / OS

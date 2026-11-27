@@ -1,6 +1,6 @@
 """Both brief modes must keep working (invariant #8) — render without crashing."""
-from trinetra import brief
-from trinetra.config import now_ts
+from argus import brief
+from argus.config import now_ts
 from tests.conftest import insert_article
 
 

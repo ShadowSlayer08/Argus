@@ -1,6 +1,6 @@
 """Offline GeoIP — ip→int, range lookup, and the IOC backfill. No network."""
-from trinetra import geoip, ingest_ioc
-from trinetra.config import now_ts
+from argus import geoip, ingest_ioc
+from argus.config import now_ts
 
 
 def test_ip_to_int():

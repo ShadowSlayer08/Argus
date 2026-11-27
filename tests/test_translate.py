@@ -1,8 +1,8 @@
 """LLM translation — non-Latin detection + store-alongside (brain mocked)."""
 import cyberbrain
 
-from trinetra import translate
-from trinetra.config import now_ts
+from argus import translate
+from argus.config import now_ts
 from tests.conftest import insert_article
 
 
