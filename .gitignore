@@ -10,6 +10,8 @@ dist/
 
 # Local data / caches (regenerable: init -> seed-demo -> cluster -> judge)
 trinetra.db
+*.db-wal
+*.db-shm
 *.db-journal
 .overseer-cache/
 .trinetra-cache/
