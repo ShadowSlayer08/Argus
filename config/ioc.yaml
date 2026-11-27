@@ -74,7 +74,7 @@ india_asns:
 
 # Offline GeoIP — resolve bare-IP indicators (ThreatFox/URLhaus/blocklists carry
 # no geo) to a country, so the map + india-nexus actually fill in. Free, key-free
-# (CC-BY: sapics/ip-location-db, dbip). Download once: `trinetra.py geoip --fetch`.
+# (CC-BY: sapics/ip-location-db, dbip). Download once: `argus.py geoip --fetch`.
 geoip:
   url: https://raw.githubusercontent.com/sapics/ip-location-db/main/dbip-country/dbip-country-ipv4.csv
   country_csv: data/geoip-country-ipv4.csv

@@ -1,30 +1,39 @@
-# CLAUDE.md — TRINETRA
+# CLAUDE.md — ARGUS
 
 Context for Claude Code working in this repo. Read before editing.
 
 ## What this is
-TRINETRA is a **local, offline-first diplomatic & threat-intel dashboard for
-India**. It ingests news across the bias spectrum + cyber threat-intel feeds
-into a local SQLite DB, files items into sectors, scores them *for India*, and
-renders two briefs: `commander` (single-screen BLUF) and `detailed` (full
-analyst INTSUM). No cloud, no API keys, no telemetry — local is the entire
-point (OPSEC for intel work).
+ARGUS is a **local, offline-first SIGINT + OSINT collection & organization tool**
+— the all-seeing collector node of an intel ecosphere. It ingests news across the
+bias spectrum + cyber threat-intel feeds + national advisories + IOCs into a local
+SQLite DB, files items into sectors, scores them *for India* (the lens is config,
+not code), correlates them, and renders two briefs — `commander` (single-screen
+BLUF) and `detailed` (full analyst INTSUM) — plus a 6-view web dashboard. No cloud,
+no API keys, no telemetry — local is the entire point (OPSEC for intel work).
+*(Formerly TRINETRA — "three eyes"; now ARGUS, the hundred-eyed watcher.)*
+
+**Ecosphere.** ARGUS is the *eyes* of a connected, fully-local intel ecosystem —
+**Arsenal** (tooling/vuln-db/graph), **Crucible** (AI red-team), **Mimir**
+(pentest orchestration + SLM distillation). Nodes connect over a local HMAC-signed
+bridge (no cloud): ARGUS feeds curated OSINT/SIGINT/IOC intel to Mimir's knowledge
+base + Crucible's corpus and consumes their findings back. (Bridge + shared
+distilled SLM are roadmap — see `docs/OVERHAUL_BLUEPRINT.md`.)
 
 ## Run / test
 ```bash
 pip install -r requirements.txt --break-system-packages   # this env needs the flag
-python trinetra.py init            # schema + sync sources from config/feeds.yaml
-python trinetra.py seed-demo       # OFFLINE demo data + enrich (use this to test)
-python trinetra.py kev --file PATH # OFFLINE KEV test with a local JSON copy
-python trinetra.py brief --mode commander --since 7d
-python trinetra.py brief --mode detailed --since 7d --sector cyber_india
-python trinetra.py stats           # sanity check counts by sector/region
-python trinetra.py reset           # wipe articles, keep sources/config
+python argus.py init            # schema + sync sources from config/feeds.yaml
+python argus.py seed-demo       # OFFLINE demo data + enrich (use this to test)
+python argus.py kev --file PATH # OFFLINE KEV test with a local JSON copy
+python argus.py brief --mode commander --since 7d
+python argus.py brief --mode detailed --since 7d --sector cyber_india
+python argus.py stats           # sanity check counts by sector/region
+python argus.py reset           # wipe articles, keep sources/config
 ```
 Live `ingest` and `kev` (no `--file`) need open internet (news hosts + cisa.gov).
 In a sandboxed/firewalled env they won't reach external hosts — use `seed-demo`
-and `kev --file` to exercise the pipeline. Entry: `python trinetra.py` or
-`python -m trinetra`.
+and `kev --file` to exercise the pipeline. Entry: `python argus.py` or
+`python -m argus`.
 
 ## Architecture (pipeline)
 ```
@@ -34,7 +43,7 @@ ingest / kev  ->  enrich  ->  analytics  ->  brief
                   entities,    I&W firing)
                   priority)
 ```
-Module map (`trinetra/`):
+Module map (`argus/`):
 - `config.py`     — YAML loaders + `DB_PATH`. All config lives in `config/*.yaml`.
 - `db.py`         — schema, `connect()`, `init()`, `sync_sources()`, `prune()`. SQLite, row_factory.
 - `ingest.py`     — RSS via `feedparser`; dedupe on `articles.link` (UNIQUE).

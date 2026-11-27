@@ -1,4 +1,4 @@
-# TRINETRA classification config
+# ARGUS classification config
 # -----------------------------------------------------------------------------
 # Sectors are multi-label: one article can land in several. An article is filed
 # under a sector if its weighted keyword score crosses `min_score`.

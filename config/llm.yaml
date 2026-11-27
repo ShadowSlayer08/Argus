@@ -1,7 +1,7 @@
-# TRINETRA local-LLM ("brain") config.
+# ARGUS local-LLM ("brain") config.
 # -----------------------------------------------------------------------------
-# This is the shared local-inference config for TRINETRA *and* any other cyber
-# tool in this repo. The brain (trinetra/llm.py) is the single place that talks
+# This is the shared local-inference config for ARGUS *and* any other cyber
+# tool in this repo. The brain (argus/llm.py) is the single place that talks
 # to a local model — point every tool at this one file so the model, host, and
 # generation defaults are configured in ONE spot (INV #1: config is data).
 #
@@ -57,7 +57,7 @@ retries: 1
 # (Models referenced here must be pulled in Ollama first; an absent model just
 #  fails soft and the tool degrades.)
 # -----------------------------------------------------------------------------
-# Event clustering knobs (trinetra/cluster.py). The embedder itself is
+# Event clustering knobs (argus/cluster.py). The embedder itself is
 # `embed_model` above (bge-m3) — the single source of truth.
 cluster:
   threshold: 0.70      # cosine link threshold (verified-good on the demo corpus)
@@ -65,7 +65,7 @@ cluster:
   min_size: 2          # events smaller than this are hidden from the view
   max_events: 60       # cap served events
 
-# Hybrid evidence retrieval for judgments (trinetra/enrich_llm.py). Keyword hits
+# Hybrid evidence retrieval for judgments (argus/enrich_llm.py). Keyword hits
 # stay the firing trigger + primary corroboration; bge-m3 semantic recall ADDS
 # paraphrased evidence (tagged, capped, thresholded) so judgments are better
 # grounded without drift. Firing/confidence stay on the hard keyword evidence.
@@ -79,7 +79,7 @@ retrieval:
   # NOTE: semantic evidence is CONTEXT only — it never raises the confidence floor
   # (the floor is computed from keyword evidence). INV #6.
 
-# Ask-the-corpus RAG (trinetra/rag.py): free-text Q&A grounded in retrieved articles.
+# Ask-the-corpus RAG (argus/rag.py): free-text Q&A grounded in retrieved articles.
 ask:
   k: 6                  # passages retrieved per question
   min_similarity: 0.40  # cosine floor for retrieval (favor recall for open Q&A)
@@ -88,7 +88,7 @@ ask:
 
 profiles:
   # --- this project ---
-  trinetra:                 # intel dashboard: judgments, summaries, stance/bias, vision
+  argus:                 # intel dashboard: judgments, summaries, stance/bias, vision
     model: "hauhaucs-cybersec-27b:latest"
 
   # --- shared fleet, keyed by WORKLOAD (any cyber tool calls brain(profile=...)) ---

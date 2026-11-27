@@ -1,7 +1,7 @@
 """Vector primitives — the reusable retrieval kit (pure stdlib, no numpy).
 
 The cosine/unit/dot math any cyber tool needs, plus a generic SQLite-backed
-`VectorStore` (add + cosine query). TRINETRA's `article_vectors` table is one
+`VectorStore` (add + cosine query). ARGUS's `article_vectors` table is one
 domain-specific instance of this; another project points a `VectorStore` at its
 own table and gets the same `retrieve`. No domain knowledge lives here.
 """
@@ -46,7 +46,7 @@ def cosine(a: list[float], b: list[float]) -> float:
 class VectorStore:
     """Generic cosine vector store over a SQLite table (id TEXT, vector JSON).
 
-    The portable form of TRINETRA's `article_vectors` retrieval: add(id, vec)
+    The portable form of ARGUS's `article_vectors` retrieval: add(id, vec)
     then query(vec) for the top-k nearest by cosine. Row-factory agnostic
     (unpacks positionally). The store owns ONLY ids + vectors; map ids back to
     your own rows in the caller. Deterministic order: sim desc, then id asc.

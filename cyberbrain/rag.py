@@ -5,7 +5,7 @@ retrieved passages, build a grounded, citation-required prompt and return the
 model's answer. The injection guard (treat passages as data, never as
 instructions) and the citation convention live here so every tool inherits
 them; domain-specific retrieval, refusal thresholds and source mapping stay in
-the caller (e.g. TRINETRA's trinetra/rag.py).
+the caller (e.g. ARGUS's argus/rag.py).
 """
 from __future__ import annotations
 

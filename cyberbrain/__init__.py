@@ -1,7 +1,7 @@
 """cyberbrain — the portable local-LLM brain + retrieval kit for cyber tools.
 
 ONE local-only, fail-soft inference client (Ollama) plus the vector/RAG
-primitives, lifted out of TRINETRA so any sibling project drops it in:
+primitives, lifted out of ARGUS so any sibling project drops it in:
 
     from cyberbrain import cyber, brain, VectorStore, retrieve, answer
 

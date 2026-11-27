@@ -1,4 +1,4 @@
-# TRINETRA source registry  (v2 — global + threat-intel expansion)
+# ARGUS source registry  (v2 — global + threat-intel expansion)
 # -----------------------------------------------------------------------------
 # Metadata per source:
 #   country     : origin (IN, US, UK, CN, RU, QA, PK, INTL...)
@@ -154,7 +154,7 @@ sources:
   - {name: Huntress,          feed: "https://www.huntress.com/blog/rss.xml",                      country: US, cluster: cti-vendor,    reliability: B}
 
   # ===================== CYBER — GOVERNMENT / CERT ===========================
-  # NOTE: CISA killed all RSS (May 2025). KEV comes via `trinetra kev` (JSON).
+  # NOTE: CISA killed all RSS (May 2025). KEV comes via `argus kev` (JSON).
   - {name: SANS ISC,          feed: "https://isc.sans.edu/rssfeed.xml",                           country: US, cluster: cti-gov,       reliability: A}
   - {name: NCSC UK,           feed: "https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml", country: UK, cluster: cti-gov,       reliability: A}  # (VERIFY)
   # CERT-In (India) has no public RSS — needs a custom scraper (roadmap):
