@@ -22,8 +22,14 @@ IOCs), **organizes** it (classify → score → geolocate → cluster → correl
 renders it as a live web dashboard and two CLI briefs — then, in bigger-picture
 mode, **feeds the rest of the ecosphere**. It reasons with a local LLM (Ollama)
 for summaries, estimative judgments, clustering and RAG. **No cloud, no API keys,
-no telemetry** — local is the entire point (OPSEC for intel work). The lens is
-tuned for **India** by config, not by code.
+no telemetry** — local is the entire point (OPSEC for intel work).
+
+ARGUS is **scope- and area-of-impact-specific, not country-specific.** You define
+the *area of impact* — a country, a region, a sector, an organization, a threat
+actor, a theatre — in `config/` (sectors, indicators, relevance, gazetteer), and
+ARGUS scores and surfaces what matters *within that scope*. The shipped config
+targets **India** as a worked example; point it at any area of impact by editing
+the YAML — no code change.
 
 > *Formerly **TRINETRA** (त्रिनेत्र, "three eyes" — the eye of perception).*
 > *ARGUS — Argos Panoptes, the hundred-eyed watcher who never fully sleeps — is the same tool grown up: **three eyes → all eyes.***

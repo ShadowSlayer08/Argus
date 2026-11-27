@@ -6,8 +6,10 @@ Context for Claude Code working in this repo. Read before editing.
 ARGUS is a **local, offline-first SIGINT + OSINT collection & organization tool**
 — the all-seeing collector node of an intel ecosphere. It ingests news across the
 bias spectrum + cyber threat-intel feeds + national advisories + IOCs into a local
-SQLite DB, files items into sectors, scores them *for India* (the lens is config,
-not code), correlates them, and renders two briefs — `commander` (single-screen
+SQLite DB, files items into sectors, scores them against a configurable **area of
+impact** (ARGUS is *scope*-specific, not country-specific — the shipped config
+targets India as a worked example; point it anywhere by editing `config/*.yaml`),
+correlates them, and renders two briefs — `commander` (single-screen
 BLUF) and `detailed` (full analyst INTSUM) — plus a 6-view web dashboard. No cloud,
 no API keys, no telemetry — local is the entire point (OPSEC for intel work).
 *(Formerly TRINETRA — "three eyes"; now ARGUS, the hundred-eyed watcher.)*
