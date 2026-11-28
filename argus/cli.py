@@ -172,7 +172,7 @@ def cmd_stats(args):
 
 def cmd_doctor(args):
     from .config import CONFIG_DIR, load_feeds, load_ioc
-    print("ARGUS doctor — local system check\n")
+    print("Argus doctor — local system check\n")
     for name in ("feeds.yaml", "sectors.yaml", "indicators.yaml", "ioc.yaml", "llm.yaml"):
         print(f"  [{'ok  ' if (CONFIG_DIR / name).exists() else 'MISS'}] config/{name}")
     try:
@@ -464,7 +464,7 @@ def _serve_banner():
         jud = _safe_count(conn, "SELECT COUNT(DISTINCT indicator_id) FROM judgments")
     finally:
         conn.close()
-    print("  +---- ARGUS -------------------------------------")
+    print("  +---- Argus -------------------------------------")
     print(f"  | {arts} articles | {ev} events | {iocs} IOCs (india {inx}) | {jud} judgments")
     print("  +---------------------------------------------------")
 
@@ -504,7 +504,7 @@ def cmd_enrich_llm(args):
         from . import enrich_llm
         if enrich_llm.available(args.host) is None:
             sys.exit(f"[llm] Ollama not reachable at {args.host}. Start it (`ollama serve`) "
-                     f"and pull a model. The rest of ARGUS works without it.")
+                     f"and pull a model. The rest of Argus works without it.")
         print(f"[llm] summarizing via {args.model} (local)...")
         rep = enrich_llm.enrich_llm(conn, host=args.host, model=args.model,
                                     limit=args.limit, force=args.force)
@@ -583,7 +583,7 @@ def cmd_cluster(args):
                 sys.exit(f"[cluster] embedder not reachable at {args.host}. Start it "
                          f"(`ollama serve`) + pull the embed model (`ollama pull bge-m3`). "
                          f"Re-cluster cached vectors offline with --events-only. "
-                         f"The rest of ARGUS works without it.")
+                         f"The rest of Argus works without it.")
             print(f"[cluster] embed new + build events (cos>={args.threshold}, window {args.since})...")
             rep = cluster.cluster(conn, host=args.host, model=args.model,
                                   threshold=args.threshold, window_days=args.window_days,
@@ -723,7 +723,7 @@ def cmd_ask(args):
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="argus",
-        description="Local, offline-first diplomatic & threat-intel dashboard for India.")
+        description="Local, offline-first SIGINT + OSINT collection & organization — the eyes of the intel ecosphere.")
     sub = p.add_subparsers(dest="command", required=True)
 
     sub.add_parser("init", help="create schema + sync sources").set_defaults(func=cmd_init)

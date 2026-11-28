@@ -8,7 +8,7 @@ packages = ["argus", "cyberbrain"]
 [project]
 name = "argus-intel"
 version = "2.0.0"
-description = "ARGUS — local, offline-first SIGINT + OSINT collection & organization for India; the eyes of the intel ecosphere"
+description = "Argus — local, offline-first SIGINT + OSINT collection & organization for India; the eyes of the intel ecosphere"
 requires-python = ">=3.11"
 dependencies = [
     "feedparser>=6.0.11",

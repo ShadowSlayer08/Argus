@@ -2,7 +2,7 @@
 
 `python -m cyberbrain <cmd>` (or the `cyberbrain` console script). Every sibling
 cyber tool already imports the brain; this exposes the SAME configured,
-local-only, fail-soft client at the shell so you can drive it without ARGUS:
+local-only, fail-soft client at the shell so you can drive it without Argus:
 
     python -m cyberbrain health
     python -m cyberbrain models

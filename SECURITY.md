@@ -1,6 +1,6 @@
 # Security & Responsible Use
 
-ARGUS is a **local-first intelligence collection & organization** tool. It pulls
+Argus is a **local-first intelligence collection & organization** tool. It pulls
 from external sources (news, national advisories, threat-intel feeds, IOC lists)
 and organizes them on-box. It is **defensive by design** — it does not attack,
 exploit, or probe anything — but intelligence tooling carries responsibilities.
@@ -10,7 +10,7 @@ exploit, or probe anything — but intelligence tooling carries responsibilities
 - Collect only from sources you are **permitted** to access. Respect each source's
   Terms of Service, `robots` directives, rate limits, and applicable law.
 - Use the output for **lawful, defensive, personal-analysis** purposes.
-- ARGUS stays local by invariant: **no cloud, no API keys, no telemetry.** The LLM
+- Argus stays local by invariant: **no cloud, no API keys, no telemetry.** The LLM
   layer (Ollama) refuses any non-localhost host and never follows a redirect
   off-box. Nothing you collect leaves the machine.
 

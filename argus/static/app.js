@@ -468,7 +468,7 @@ function renderThreats(){const io=DATA.iocs;
 const VIEWS={commander:renderCommander,detailed:renderDetailed,events:renderEvents,graph:renderGraph,threats:renderThreats,ask:renderAsk};
 function render(){document.getElementById("stage").innerHTML=(VIEWS[VIEW]||renderCommander)();
   if(VIEW==="detailed")renderRows();if(VIEW==="events")renderEventsList();if(VIEW==="graph")drawGraph();healthStrip();
-  document.getElementById("foot").innerHTML="ARGUS &middot; local &amp; offline &middot; no cloud &middot; no telemetry &middot; "
+  document.getElementById("foot").innerHTML="Argus &middot; local &amp; offline &middot; no cloud &middot; no telemetry &middot; "
     +(DATA.has_llm?"LLM layer active":"LLM layer idle")+" &middot; window "+esc(SINCE||"all")
     +" &middot; <span class='kbd'>c</span>/<span class='kbd'>d</span>/<span class='kbd'>e</span>/<span class='kbd'>g</span>/<span class='kbd'>t</span>/<span class='kbd'>a</span> views, <span class='kbd'>/</span> search, <span class='kbd'>r</span> refresh";
   writeHash();}

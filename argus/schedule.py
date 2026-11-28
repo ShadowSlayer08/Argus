@@ -1,6 +1,6 @@
 """Generate an unattended-refresh scheduler entry (Windows Task Scheduler / cron).
 
-ARGUS has no daemon; scheduling is delegated to the OS. This builds a small
+Argus has no daemon; scheduling is delegated to the OS. This builds a small
 wrapper script (cd into the project, run `argus refresh`) plus the exact
 Task-Scheduler / cron command to register it on an interval. Pure string
 generation — the plan is printed for the user to run; `schedule --install`

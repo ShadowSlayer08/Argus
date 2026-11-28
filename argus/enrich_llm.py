@@ -1,4 +1,4 @@
-"""ARGUS's LLM enrichment layer — the intel-specific consumer of the brain.
+"""Argus's LLM enrichment layer — the intel-specific consumer of the brain.
 
 Transport, config, local-only enforcement and fail-soft behavior all live in
 argus/llm.py (the shared brain). This module owns only the intel tradecraft:

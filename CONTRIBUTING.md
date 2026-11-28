@@ -1,6 +1,6 @@
-# Contributing to ARGUS
+# Contributing to Argus
 
-Thanks for considering a contribution. ARGUS is a local-first **SIGINT + OSINT
+Thanks for considering a contribution. Argus is a local-first **SIGINT + OSINT
 collection & organization** tool for **authorized, defensive** use, and a node in
 the Arsenal / Crucible / Mimir ecosphere. Read [`CLAUDE.md`](CLAUDE.md) first — it
 is the project constitution; the invariants below decide what's accepted.
@@ -30,6 +30,6 @@ is the project constitution; the invariants below decide what's accepted.
 
 ## Scope
 
-ARGUS **collects and organizes**; it does not exploit, attack, or scan. Pull
+Argus **collects and organizes**; it does not exploit, attack, or scan. Pull
 requests that add offensive/exploitation capability are out of scope (that's
 Crucible / the ecosphere's red-team side), and are closed, not merged.

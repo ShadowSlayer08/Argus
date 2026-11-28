@@ -26,7 +26,7 @@ def test_build_dedupes_and_renders(conn):
     assert titles.count("India signs defence pact") + titles.count("India signs defence pact!") == 1
 
     md = report.to_markdown(d)
-    assert "ARGUS INTSUM" in md and "BLUF" in md and "India signs defence pact" in md
+    assert "Argus INTSUM" in md and "BLUF" in md and "India signs defence pact" in md
 
     ht = report.to_html(d)
     assert ht.startswith("<!DOCTYPE html>") and ht.rstrip().endswith("</html>")

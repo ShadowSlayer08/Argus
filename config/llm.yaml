@@ -1,6 +1,6 @@
-# ARGUS local-LLM ("brain") config.
+# Argus local-LLM ("brain") config.
 # -----------------------------------------------------------------------------
-# This is the shared local-inference config for ARGUS *and* any other cyber
+# This is the shared local-inference config for Argus *and* any other cyber
 # tool in this repo. The brain (argus/llm.py) is the single place that talks
 # to a local model — point every tool at this one file so the model, host, and
 # generation defaults are configured in ONE spot (INV #1: config is data).

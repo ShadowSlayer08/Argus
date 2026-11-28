@@ -1,4 +1,4 @@
-"""Local web dashboard — the GUI front end for ARGUS.
+"""Local web dashboard — the GUI front end for Argus.
 
 Backlog #8 ("optional local web viewer"). Pure stdlib (http.server) so it adds
 NO dependency and never leaves the box (INV #7: stay local). Binds 127.0.0.1.
@@ -258,7 +258,7 @@ def render_page(data: dict) -> str:
 
 
 class _Handler(BaseHTTPRequestHandler):
-    server_version = "ARGUS/1.0"
+    server_version = "Argus/1.0"
 
     def _send(self, body: bytes, ctype: str):
         self.send_response(200)
@@ -404,7 +404,7 @@ def serve(port: int = DEFAULT_PORT, since: str = "7d", open_browser: bool = True
     httpd = ThreadingHTTPServer((HOST, port), _Handler)
     httpd.since = since
     url = f"http://{HOST}:{port}"
-    print(f"[serve] ARGUS dashboard -> {url}  (Ctrl-C to stop)")
+    print(f"[serve] Argus dashboard -> {url}  (Ctrl-C to stop)")
     print(f"[serve] local only, bound to {HOST} — nothing leaves the box")
     if auto_min and auto_min > 0:
         threading.Thread(target=_auto_refresh_loop, args=(auto_min,), daemon=True).start()

@@ -1,7 +1,7 @@
-# TRINETRA — Enhancement & Web-GUI Overhaul Blueprint
+# Argus — Enhancement & Web-GUI Overhaul Blueprint
 
 *Status: proposal for approval. Nothing here is built yet.*
-*Method: multi-agent deep-reads of TRINETRA's current state + 5 of the user's own sibling projects.*
+*Method: multi-agent deep-reads of Argus's current state + 5 of the user's own sibling projects.*
 
 ---
 
@@ -9,8 +9,8 @@
 
 This blueprint covers three dimensions and sequences them into one roadmap:
 
-- **Dimension A — the Brain** (LLM layer: `cyberbrain/`, `trinetra/enrich_llm.py`, `cluster.py`, `rag.py`), learning from **Mimir** (`pentest-engine/`) and **Crucible** (`REDai/`).
-- **Dimension B — the Web GUI** overhaul + beautification (`trinetra/static/`, `web.py`), learning from **Crucible frontend** (`REDai/frontend`), **LiquorCabinet**, **Expense_tracker (Kharcha)** and the current-GUI audit.
+- **Dimension A — the Brain** (LLM layer: `cyberbrain/`, `argus/enrich_llm.py`, `cluster.py`, `rag.py`), learning from **Mimir** (`pentest-engine/`) and **Crucible** (`REDai/`).
+- **Dimension B — the Web GUI** overhaul + beautification (`argus/static/`, `web.py`), learning from **Crucible frontend** (`REDai/frontend`), **LiquorCabinet**, **Expense_tracker (Kharcha)** and the current-GUI audit.
 - **Dimension C — the Core Logic** (non-LLM pipeline: `db.py`, `config.py`, `enrich.py`, `analytics.py`, `cluster.py`, `correlate.py`, `ingest*.py`, orchestration), learning from **Crucible**'s engine architecture and **Mimir**'s plan→stage orchestration + feedback ledgers, plus a full audit of the current core.
 
 **Decisions already made (by the user):**
@@ -25,9 +25,9 @@ This blueprint covers three dimensions and sequences them into one roadmap:
 
 ## 1. Dimension A — The Brain (LLM layer)
 
-TRINETRA's judgment layer today calls the 27B for every firing indicator, **normalizes** the output (`_extract_verdict` clamps to a WEP midpoint) but **never rejects** it, has **no response cache**, **no run budget**, **no eval harness**, and **no single choke point**. Mimir and Crucible — both the user's own, both fully-local — supply exactly the machinery that's missing.
+Argus's judgment layer today calls the 27B for every firing indicator, **normalizes** the output (`_extract_verdict` clamps to a WEP midpoint) but **never rejects** it, has **no response cache**, **no run budget**, **no eval harness**, and **no single choke point**. Mimir and Crucible — both the user's own, both fully-local — supply exactly the machinery that's missing.
 
-### Inventory (source → TRINETRA mapping → effort/value)
+### Inventory (source → Argus mapping → effort/value)
 
 | # | Enhancement | Learned from | Maps to | Effort | Value |
 |---|---|---|---|---|---|
@@ -37,23 +37,23 @@ TRINETRA's judgment layer today calls the 27B for every firing indicator, **norm
 | **A4** | **Per-run call + wall-clock budget guard** — thread-safe ceiling at the choke point; `--max-calls`/`--time-budget` bound a nightly 27B batch | Crucible `budget.py:58-73` | guard at top of `LLM._post`; return `None` (every caller already treats as fail-soft skip) | L | **high** |
 | **A5** | **Judgment eval harness** — ground-truth fixtures + pytest **floor**: floor-respect, WEP-language presence, consensus split-rate, stability@N | Crucible `classifier_eval.py`, `sampling.py` | new `tests/` harness over the `judgments`/`event_judgments` tables; reuse existing consensus `agreement/split` signal | M | **high** |
 | **A6** | **2-stage rule-then-LLM gate** — cheap deterministic rules resolve obvious cases; the 27B is reserved for the ambiguous/contested middle (and can only *upgrade*, never override) | Crucible `classifier.py:142-186`, `main.py:1450-1463` | rule pre-stage in `judge()/judge_events()`; route per-article stance through the `fast` profile (qwen 7B) via `cyber().triage()` | M | medium (savings capped by intel ambiguity — measure first) |
-| **A7** | **DBSCAN clustering + dedupe + diversity** — density clustering resists the *chaining* failure of single-linkage union-find; `dedupe(0.92)` drops wire-copy reprints; `semantic_diversity()` = a real "distinct stories" metric | Crucible `embeddings.py:176-315` | lift `_dbscan` into `cyberbrain/vectors.py` (beside cosine), **thread TRINETRA's time-gate into the neighbour test**; config-selectable `cluster.method`, keep union-find default | M | medium |
+| **A7** | **DBSCAN clustering + dedupe + diversity** — density clustering resists the *chaining* failure of single-linkage union-find; `dedupe(0.92)` drops wire-copy reprints; `semantic_diversity()` = a real "distinct stories" metric | Crucible `embeddings.py:176-315` | lift `_dbscan` into `cyberbrain/vectors.py` (beside cosine), **thread Argus's time-gate into the neighbour test**; config-selectable `cluster.method`, keep union-find default | M | medium |
 | **A8** | **★ SLM distillation pipeline** — the flagship. Turn the brain's own decisions into a fine-tuned specialised small model | Mimir `slm/*` | see below | L (per step) / XL (whole) | **high (strategic)** |
 
 ### A8 — The self-distilling SLM loop (the headline)
 
-Mimir ships a **complete, offline, local-only pipeline** that converts live LLM decisions into a fine-tuned specialised model. The loop, and how TRINETRA adopts it:
+Mimir ships a **complete, offline, local-only pipeline** that converts live LLM decisions into a fine-tuned specialised model. The loop, and how Argus adopts it:
 
-1. **Capture** — because A1 gives one choke point, bolt on an **opt-in append-only SQLite trace** (`slm/trace.py`), gated on an env var (zero cost when unset). One row per decision: prompt, prompt_hash, llm_result **and** the deterministic fallback, `used_fallback`, `validator_passed`, kind/role/model. → `TRINETRA_SLM_TRACE_DB`; store each judgment/summary/stance as a row.
-2. **Curate** — operator labels rows `worked / no_signal / muted` (`trace.py:234`). → a tiny `trinetra slm curate` CLI.
+1. **Capture** — because A1 gives one choke point, bolt on an **opt-in append-only SQLite trace** (`slm/trace.py`), gated on an env var (zero cost when unset). One row per decision: prompt, prompt_hash, llm_result **and** the deterministic fallback, `used_fallback`, `validator_passed`, kind/role/model. → `ARGUS_SLM_TRACE_DB`; store each judgment/summary/stance as a row.
+2. **Curate** — operator labels rows `worked / no_signal / muted` (`trace.py:234`). → a tiny `argus slm curate` CLI.
 3. **Readiness** — `score = min(1.0, worked_count / 500.0)` plus `fallback_rate`, `validator_pass_rate` (`trace.py:201`). Tells you when there's enough signal to train.
-4. **Reward** — fold engine-native signals (curator label + consensus agreement + guardrail pass + Crucible peer ±1) into a scalar in `[-1,1]` (`reward.py:189`). TRINETRA already has the consensus `agreement` and (after A2) a guardrail pass bit.
+4. **Reward** — fold engine-native signals (curator label + consensus agreement + guardrail pass + Crucible peer ±1) into a scalar in `[-1,1]` (`reward.py:189`). Argus already has the consensus `agreement` and (after A2) a guardrail pass bit.
 5. **Export** — three dataset shapes: SFT JSONL `{prompt,response,kind,outcome}`, **teacher-student distillation** `{prompt,student,teacher,reward}`, and **DPO/GRPO pairs** from reward deltas (`distill.py`, `train_dpo.py`, `rl.py`).
 6. **Train** — a **real QLoRA DPO trainer** (heavy deps gated inside `main`, `--dry-run` validates on CPU; base e.g. Qwen2.5-3B-Instruct) (`train_dpo.py:132`).
 7. **Promote** — pin the trained Ollama tag to the `judge`/`reason` roles (`promote.py`), so the router transparently uses the new specialised SLM on the next call.
 8. **Cold-start** — `slm.seed` fabricates canonical "worked" rows from docs/fixtures so readiness isn't stuck at 0 before the first run.
 
-**Why this matters for TRINETRA:** the 27B is slow. A specialised **India-threat-intel SLM** distilled from TRINETRA's own curated judgments could run the nightly `enrich-llm`/`judge` pass far faster and cheaper, on-box, while *improving* on consistency (it's trained on the cases the analyst confirmed). This is the concrete payoff of "advancements in AI SLM" → ported into TRINETRA.
+**Why this matters for Argus:** the 27B is slow. A specialised **India-threat-intel SLM** distilled from Argus's own curated judgments could run the nightly `enrich-llm`/`judge` pass far faster and cheaper, on-box, while *improving* on consistency (it's trained on the cases the analyst confirmed). This is the concrete payoff of "advancements in AI SLM" → ported into Argus.
 
 **Caveat:** A8 needs A1 (choke point) first, then a **trace corpus to accumulate over real runs** before any training is meaningful — so it's a long-horizon track, not a quick win.
 
@@ -75,7 +75,7 @@ The current GUI (541-line `app.js` + 163-line `style.css`, zero-build vanilla + 
 
 - **Vite + Preact** (recommended) or React — your established stack is React+Vite (REDai, LiquorCabinet). **Preact** is the API-identical ~4KB option honoring your "tiny framework" choice; for a localhost tool there's no network cost either way, so pick Preact for the clean-slate rewrite and lose nothing. *(React is the fallback if you want zero friction.)*
 - **Served offline from `dist/`**: Vite builds to `dist/`, `web.py` serves it (REDai's exact pattern — relative paths + a Vite dev-proxy to the Python port). The browser only ever talks to localhost → INV #7 intact.
-- **Freeze `collect()` as the API type.** Hydrate first paint from the baked `window.__TRINETRA__`, then poll `/api/data?since=` every 15s (keep the offline/stale banner). Keep **every** endpoint: `/api/data`, `/health`, `/api/search`, `/api/ask`, `/api/annotate`.
+- **Freeze `collect()` as the API type.** Hydrate first paint from the baked `window.__ARGUS__`, then poll `/api/data?since=` every 15s (keep the offline/stale banner). Keep **every** endpoint: `/api/data`, `/health`, `/api/search`, `/api/ask`, `/api/annotate`.
 - **Reuse REDai's `api.js` shape** (one `api()` core + named endpoint fns) and its curried-setter hook state. No router library needed beyond preserving the hash deep-link state (`#v=&w=&r=&s=&q=&x=`) with validation of *every* param (current code only validates `w`).
 
 ### B2. Design tokens + dual theme (the highest-value, build-agnostic lift)
@@ -127,7 +127,7 @@ Port the three offline visualizations as components, keeping `world.geo.json` lo
 
 ## 3. Dimension C — Core Logic Overhaul
 
-TRINETRA's non-LLM core (ingest → enrich → analytics → cluster → correlate → serve) is correct and invariant-respecting, but has grown by accretion. **All three audit agents independently converged on the same top issues:** config-is-data is unguarded, re-processing is all-or-nothing, orchestration is an opaque silent script, and scale is capped by JSON-in-TEXT + O(n²) clustering. None of the 8 invariants is violated today — the overhaul must keep it that way (especially config-is-data, free-form `cluster`, fail-soft).
+Argus's non-LLM core (ingest → enrich → analytics → cluster → correlate → serve) is correct and invariant-respecting, but has grown by accretion. **All three audit agents independently converged on the same top issues:** config-is-data is unguarded, re-processing is all-or-nothing, orchestration is an opaque silent script, and scale is capped by JSON-in-TEXT + O(n²) clustering. None of the 8 invariants is violated today — the overhaul must keep it that way (especially config-is-data, free-form `cluster`, fail-soft).
 
 ### Tier C1 — cheap, high-value safety (do first; ~2 days total)
 
@@ -151,7 +151,7 @@ TRINETRA's non-LLM core (ingest → enrich → analytics → cluster → correla
 | # | Change | Why | Source | Effort |
 |---|---|---|---|---|
 | **C8** | **Reify `_refresh` into a stage registry + `RefreshPlan` + `refresh --plan/--dry-run` + structured `RunReport` + real exit codes**; read IOC feeds from config, not a literal tuple | opaque linear script, swallows failures, exits 0 on half-fail, hardcodes feeds | Crucible registry + Mimir plan→stage | ~1d |
-| **C9** | **Config-fingerprint INCREMENTAL re-enrich + `pinned_classification` flag** — a `sectors.yaml` edit self-heals only the affected rows; pinned KEV/CERT-In rows never lose their tag | config edits re-classify nothing today; `enrich --force` strips pre-classified tags (the **INV #4 footgun**) | Mimir (generalize TRINETRA's own `cluster.embed_new` text-hash) | medium |
+| **C9** | **Config-fingerprint INCREMENTAL re-enrich + `pinned_classification` flag** — a `sectors.yaml` edit self-heals only the affected rows; pinned KEV/CERT-In rows never lose their tag | config edits re-classify nothing today; `enrich --force` strips pre-classified tags (the **INV #4 footgun**) | Mimir (generalize Argus's own `cluster.embed_new` text-hash) | medium |
 | **C10** | **Collector registry (`COLLECTORS` dict) + shared resilient fetch helper** (retry/backoff/Retry-After/timeout) for the JSON/IOC/OSINT/CERT-In collectors | adding a collector needs core edits; a transient 429/5xx silently deflates counts | Crucible `engine.run_test` | ~0.5d |
 | **C11** | **Batch-commit `enrich` (per ~500 rows) + scoped reprocess (`--since`/`--sector`)** | one giant transaction isn't resumable + holds a long lock; only `--force`=all exists | audit | low-med |
 | **C12** | **Append-only run ledger** (`refresh_runs`/`refresh_events`) + `refresh --resume`; surface last-N in `doctor` | scheduled runs are un-audited (stdout lost under cron); no resume | Mimir `fact_ledger` / autopilot resume | medium |
@@ -183,7 +183,7 @@ TRINETRA's non-LLM core (ingest → enrich → analytics → cluster → correla
 - Join-table `sector`/`cluster` columns stay **free-form strings**, never an enum (INV #2).
 - Migrations/validation are **loud at `init`/`doctor`** but must never make a dead feed or a missing table crash ingest (INV #3).
 - Preserve KEV's `processed=1` pre-tag + the "re-run `kev`" recovery contract (INV #4).
-- The migrations runner must **detect existing columns on current `trinetra.db` files and set `user_version`** rather than assuming a fresh DB — and `conftest` (which only loads base SCHEMA) must switch to the runner, or lazy-migrate-dependent tests break.
+- The migrations runner must **detect existing columns on current `argus.db` files and set `user_version`** rather than assuming a fresh DB — and `conftest` (which only loads base SCHEMA) must switch to the runner, or lazy-migrate-dependent tests break.
 - Try **stdlib time-bucket blocking / LSH before numpy** for the O(n²) fix (INV #7 — current deps are only feedparser/pyyaml/rich).
 
 ---

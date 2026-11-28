@@ -1,4 +1,4 @@
-<p align="center"><b>ARGUS</b></p>
+<p align="center"><b>Argus</b></p>
 <p align="center"><i>The eyes of the intel ecosphere.</i></p>
 
 <p align="center">
@@ -12,11 +12,16 @@
 
 ---
 
-# ARGUS
+# Argus
 
 **Local, offline-first SIGINT + OSINT collection & organization — the all-seeing node of the intel ecosphere.**
 
-ARGUS watches and listens. It **collects** open-source and signals intelligence
+<p align="center">
+  <img src="docs/screenshots/commander.jpg" alt="Argus — Commander view (single-screen BLUF)" width="880">
+  <br><sub><i>Commander view — single-screen BLUF: firing indicators · active alerts · what changed · priority items · I&amp;W.</i></sub>
+</p>
+
+Argus watches and listens. It **collects** open-source and signals intelligence
 (news across the bias spectrum, cyber threat-intel feeds, national advisories,
 IOCs), **organizes** it (classify → score → geolocate → cluster → correlate), and
 renders it as a live web dashboard and two CLI briefs — then, in bigger-picture
@@ -24,15 +29,12 @@ mode, **feeds the rest of the ecosphere**. It reasons with a local LLM (Ollama)
 for summaries, estimative judgments, clustering and RAG. **No cloud, no API keys,
 no telemetry** — local is the entire point (OPSEC for intel work).
 
-ARGUS is **scope- and area-of-impact-specific, not country-specific.** You define
+Argus is **scope- and area-of-impact-specific, not country-specific.** You define
 the *area of impact* — a country, a region, a sector, an organization, a threat
 actor, a theatre — in `config/` (sectors, indicators, relevance, gazetteer), and
-ARGUS scores and surfaces what matters *within that scope*. The shipped config
+Argus scores and surfaces what matters *within that scope*. The shipped config
 targets **India** as a worked example; point it at any area of impact by editing
 the YAML — no code change.
-
-> *Formerly **TRINETRA** (त्रिनेत्र, "three eyes" — the eye of perception).*
-> *ARGUS — Argos Panoptes, the hundred-eyed watcher who never fully sleeps — is the same tool grown up: **three eyes → all eyes.***
 
 ```
   collect            organize                      serve / feed
@@ -44,17 +46,17 @@ the YAML — no code change.
 
 ## The ecosphere
 
-ARGUS is the **collection & organization node** of a connected, fully-local intel ecosystem — the eyes that feed the rest:
+Argus is the **collection & organization node** of a connected, fully-local intel ecosystem — the eyes that feed the rest:
 
 | Node | Role |
 |---|---|
 | **Arsenal** | the armory — tooling, vuln-db, graph |
 | **Crucible** | trial by fire — AI red-team / adversarial testing |
 | **Mimir** | the well of knowledge — pentest orchestration + SLM distillation |
-| **ARGUS** | **the eyes** — collect → enrich → correlate → feed the rest |
+| **Argus** | **the eyes** — collect → enrich → correlate → feed the rest |
 
 Nodes connect over a **local, HMAC-signed bridge** (no cloud) and act as mutual
-teachers: ARGUS pushes curated OSINT/SIGINT/IOC intel into Mimir's knowledge base
+teachers: Argus pushes curated OSINT/SIGINT/IOC intel into Mimir's knowledge base
 and Crucible's corpus, and consumes their findings back. *(Bridge + shared
 distilled SLM are on the roadmap — see `docs/OVERHAUL_BLUEPRINT.md`.)*
 
@@ -105,7 +107,7 @@ python argus.py doctor                    # config · DB · Ollama · GeoIP · f
 | `stats` / `reset` | Counts by sector/region/cluster / wipe data (keep config + annotations). |
 | `seed-demo` / `seed-ioc` | Offline synthetic data to exercise the pipeline with no internet. |
 
-*(Entry points: `python argus.py <cmd>` · `python -m argus <cmd>` · the `argus` console script after `pip install -e .`. The old `trinetra.py` still works for one release with a deprecation notice.)*
+*(Entry points: `python argus.py <cmd>` · `python -m argus <cmd>` · the `argus` console script after `pip install -e .`.)*
 
 ## Dashboard (6 views)
 
@@ -115,6 +117,14 @@ python argus.py doctor                    # config · DB · Ollama · GeoIP · f
 - **Graph** — entity correlation, overlaid with the IOC layer (malware ↔ country ↔ ASN).
 - **Threats** — **threat-infrastructure exposure**: leads with malicious infra on Indian networks, a hosting choropleth centred on India (where IOCs are *hosted*, not attack telemetry), and ranked country / ASN / malware tables.
 - **Ask** — RAG box: grounded, cited answers over the local corpus.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/detailed.jpg" alt="Detailed view — estimative judgments" width="300"><br><sub><b>Detailed</b> — estimative judgments (WEP + source grading)</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/graph.jpg" alt="Graph view — entity correlation" width="300"><br><sub><b>Graph</b> — entity correlation network</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/threats.jpg" alt="Threats view — IOC hosting geography" width="300"><br><sub><b>Threats</b> — IOC hosting geography</sub></td>
+  </tr>
+</table>
 
 Across all views: a **global search** box (articles + IOCs + events) and **analyst annotations** — pin/note any item in its drawer; notes persist locally (kept across `reset`).
 
@@ -148,9 +158,9 @@ pip install -e ".[dev]" && pytest -q       # 211 tests, model mocked, no network
 
 ## Authorized & defensive use
 
-ARGUS is an intelligence **collection & organization** tool for **authorized,
+Argus is an intelligence **collection & organization** tool for **authorized,
 defensive, personal-analysis use**. Collect only from sources you are permitted
 to, respect each source's terms, and use the output for defensive analysis. The
 authors accept no liability for misuse. See [`SECURITY.md`](SECURITY.md).
 
-<p align="center"><sub>ARGUS · the eyes of the intel ecosphere · local-first SIGINT + OSINT · authorized &amp; defensive use</sub></p>
+<p align="center"><sub>Argus · the eyes of the intel ecosphere · local-first SIGINT + OSINT · authorized &amp; defensive use</sub></p>

@@ -1,4 +1,4 @@
-"""ARGUS — local, offline-first diplomatic & threat-intel dashboard for India.
+"""Argus — local, offline-first SIGINT + OSINT collection & organization.
 
 Pipeline:  ingest / kev  ->  enrich  ->  analytics  ->  brief
 All configuration is data (config/*.yaml); this package is the engine.

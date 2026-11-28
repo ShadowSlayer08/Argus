@@ -8,7 +8,7 @@ from argus import db
 
 @pytest.fixture
 def conn():
-    """An in-memory DB with the ARGUS schema (foreign keys on)."""
+    """An in-memory DB with the Argus schema (foreign keys on)."""
     c = sqlite3.connect(":memory:")
     c.row_factory = sqlite3.Row
     c.execute("PRAGMA foreign_keys = ON")

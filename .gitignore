@@ -10,13 +10,10 @@ dist/
 
 # Local data / caches (regenerable: init -> seed-demo -> cluster -> judge)
 argus.db
-trinetra.db        # legacy name, adopted -> argus.db on first run
 *.db-wal
 *.db-shm
 *.db-journal
-.overseer-cache/
 .argus-cache/
-.trinetra-cache/   # legacy
 # downloaded GeoIP DB (regenerate: argus.py geoip --fetch)
 data/
 

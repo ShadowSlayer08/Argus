@@ -34,7 +34,7 @@ def test_unit_and_dot():
 
 @pytest.fixture
 def store():
-    conn = sqlite3.connect(":memory:")                  # plain conn: no ARGUS schema
+    conn = sqlite3.connect(":memory:")                  # plain conn: no Argus schema
     s = VectorStore(conn, table="vectors")
     s.add("a", [1, 0, 0])
     s.add("b", [0, 1, 0])

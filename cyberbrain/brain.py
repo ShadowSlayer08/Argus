@@ -1,6 +1,6 @@
 """The local-LLM "brain" — shared inference client for every cyber tool.
 
-ONE place that talks to a local model (Ollama). ARGUS's enrich/judge layers
+ONE place that talks to a local model (Ollama). Argus's enrich/judge layers
 use it, and any sibling cyber tool can `from cyberbrain import brain` and get
 the same configured, local-only, fail-soft client.
 
@@ -39,7 +39,7 @@ from urllib.parse import urlparse
 import yaml
 
 # Portable config: a sibling project sets CYBERBRAIN_CONFIG=/path/to/llm.yaml;
-# otherwise default to the config/ dir next to this package (ARGUS's layout).
+# otherwise default to the config/ dir next to this package (Argus's layout).
 _DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "llm.yaml"
 _CONFIG_PATH = Path(os.environ["CYBERBRAIN_CONFIG"]) if os.environ.get("CYBERBRAIN_CONFIG") else _DEFAULT_CONFIG_PATH
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
