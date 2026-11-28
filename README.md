@@ -17,7 +17,7 @@
 **Local, offline-first SIGINT + OSINT collection & organization — the all-seeing node of the intel ecosphere.**
 
 <p align="center">
-  <img src="docs/screenshots/commander.jpg" alt="Argus — Commander view (single-screen BLUF)" width="880">
+  <img src="docs/screenshots/commander.png" alt="Argus — Commander view (single-screen BLUF)" width="880">
   <br><sub><i>Commander view — single-screen BLUF: firing indicators · active alerts · what changed · priority items · I&amp;W.</i></sub>
 </p>
 
@@ -120,9 +120,9 @@ python argus.py doctor                    # config · DB · Ollama · GeoIP · f
 
 <table>
   <tr>
-    <td align="center" width="33%"><img src="docs/screenshots/detailed.jpg" alt="Detailed view — estimative judgments" width="300"><br><sub><b>Detailed</b> — estimative judgments (WEP + source grading)</sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/graph.jpg" alt="Graph view — entity correlation" width="300"><br><sub><b>Graph</b> — entity correlation network</sub></td>
-    <td align="center" width="33%"><img src="docs/screenshots/threats.jpg" alt="Threats view — IOC hosting geography" width="300"><br><sub><b>Threats</b> — IOC hosting geography</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/detailed.png" alt="Detailed view — estimative judgments" width="300"><br><sub><b>Detailed</b> — estimative judgments (WEP + source grading)</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/graph.png" alt="Graph view — entity correlation" width="300"><br><sub><b>Graph</b> — entity correlation network</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/threats.png" alt="Threats view — IOC hosting geography" width="300"><br><sub><b>Threats</b> — IOC hosting geography</sub></td>
   </tr>
 </table>
 
