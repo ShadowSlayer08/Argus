@@ -10,7 +10,7 @@
 # -----------------------------------------------------------------------------
 
 host: "http://127.0.0.1:11434"          # Ollama endpoint, local only
-model: "hauhaucs-cybersec-27b:latest"   # default generation model
+model: "crucible-slm-mimir2:latest"     # default generation model (latest distilled ecosphere SLM)
 # Embeddings (clustering, correlation, IOC/TTP similarity, semantic search) need
 # a DEDICATED embedder — the 27B reasoning model above has NO embedding endpoint.
 # bge-m3 is multilingual (handles CN/RU/PK/Hindi sources) ~1.2GB, 1024-dim.
@@ -89,7 +89,7 @@ ask:
 profiles:
   # --- this project ---
   argus:                 # intel dashboard: judgments, summaries, stance/bias, vision
-    model: "hauhaucs-cybersec-27b:latest"
+    model: "crucible-slm-mimir2:latest"
 
   # --- shared fleet, keyed by WORKLOAD (any cyber tool calls brain(profile=...)) ---
   reason:                   # deep reasoning / estimative judgment / classification
